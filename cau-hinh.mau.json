@@ -1,6 +1,7 @@
 {
   "cong": 3000,
   "claude_lenh": "claude",
+  "claude_config_dir": "~/.claude-telegram",
   "gio_dang": {"sang": "06:00", "chieu": "14:00"},
   "tu_dong_len_lich": true,
   "chrome_duong_dan": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
