@@ -39,6 +39,7 @@ class BotNaDaily(object):
         self.ten = ""
         self.offset = 0
         self.cho_sua = {}  # message_id của tin hỏi "sửa gì" -> số bài
+        self.sua_gan_nhat = None  # (chat_id, số bài, thời điểm): tin kế tiếp của Sếp trong 10 phút là nội dung sửa
 
     # ---------- gọi API ----------
     def api(self, phuong_thuc, **tham_so):
@@ -173,6 +174,7 @@ class BotNaDaily(object):
 
         if tra_loi_cho in self.cho_sua:
             so_bai = self.cho_sua.pop(tra_loi_cho)
+            self.sua_gan_nhat = None
             claude_chay.them_viec("sua", so_bai, yeu_cau=goc)
             return self.gui(chat_id, "Dạ, em đang sửa bài #%d theo ý Sếp." % so_bai, tra_loi=msg_id)
 
@@ -218,6 +220,7 @@ class BotNaDaily(object):
             if not y:
                 m = self.gui(chat_id, "Sửa bài #%d: Sếp trả lời tin này, ghi điều cần sửa." % so, ep_tra_loi=True)
                 self.cho_sua[m["message_id"]] = so
+                self.sua_gan_nhat = (chat_id, so, time.time())
                 return None
             claude_chay.them_viec("sua", so, yeu_cau=y)
             return self.gui(chat_id, "Dạ, em đang sửa bài #%d." % so, tra_loi=msg_id)
@@ -242,6 +245,7 @@ class BotNaDaily(object):
         elif viec == "sua":
             m = self.gui(chat_id, "Sửa bài #%d: Sếp trả lời tin này, ghi điều cần sửa." % so, ep_tra_loi=True)
             self.cho_sua[m["message_id"]] = so
+            self.sua_gan_nhat = (chat_id, so, time.time())
         elif viec == "tuchoi":
             kho.doi_trang_thai(so, "tu_choi", "Sếp từ chối qua Telegram")
             self.gui(chat_id, "Đã từ chối bài #%d." % so)
@@ -272,6 +276,16 @@ class BotNaDaily(object):
                         tra_loi = (m.get("reply_to_message") or {}).get("message_id")
                         nhac_bot = ("@" + self.ten.lower()) in chu.lower() or chu.startswith("/") \
                             or m["chat"]["type"] == "private" or tra_loi in self.cho_sua
+                        sg = self.sua_gan_nhat
+                        if not nhac_bot and sg and sg[0] == m["chat"]["id"] and time.time() - sg[2] < 600 \
+                                and self.duoc_phep(m["chat"]["id"], m["from"]["id"]):
+                            # Sếp gõ thẳng nội dung sửa mà không bấm "trả lời": vẫn nhận
+                            ma_hoi = [k for k, v in self.cho_sua.items() if v == sg[1]]
+                            tra_loi = ma_hoi[-1] if ma_hoi else None
+                            if tra_loi is None:
+                                self.cho_sua[-1] = sg[1]
+                                tra_loi = -1
+                            nhac_bot = True
                         if nhac_bot:
                             self.lam_lenh(m["chat"]["id"], m["from"]["id"], chu, m["message_id"], tra_loi)
                     except Exception as e:  # noqa: BLE001
