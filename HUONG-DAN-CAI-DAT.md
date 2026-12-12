@@ -25,11 +25,12 @@ Bấm đúp **`cai-chay-tu-dong.command`** 1 lần. Na Daily chạy nền (giố
 - Gỡ: bấm đúp `tat-chay-tu-dong.command`. Nhật ký: `~/Library/Logs/nadaily/`.
 - Sửa `cau-hinh.json` xong thì bấm đúp `cai-chay-tu-dong.command` lại để áp dụng.
 
-## 3. Đăng nhập Chrome riêng của ứng dụng (1 lần)
-Ứng dụng dùng một Chrome riêng để hẹn giờ đăng bài, không đụng Chrome hằng ngày của Sếp.
-1. Trên ứng dụng bấm **Đăng nhập Chrome**.
-2. Cửa sổ Chrome mới mở ra: đăng nhập **TikTok** và **Facebook** như bình thường.
-3. Đăng nhập xong thì **đóng hẳn cửa sổ Chrome đó** (Cmd + Q).
+## 3. Nối ứng dụng với Chrome của Sếp (1 lần)
+Ứng dụng dùng thẳng Chrome Sếp đang mở (đã đăng nhập TikTok, Facebook), không mở Chrome mới.
+1. Cài Node.js bản LTS từ https://nodejs.org (nếu chưa có).
+2. Trong Chrome chính, cài tiện ích **Playwright MCP Bridge** từ Chrome Web Store.
+3. Bấm biểu tượng tiện ích, chép **token** hiện ra, dán vào `cau-hinh.json` ở dòng `"playwright_token": "..."`. Có token thì ứng dụng khỏi hỏi cho phép mỗi lần.
+4. Khi ứng dụng làm việc, Chrome sẽ mở thêm tab mới; Sếp để nguyên, làm xong tab tự đóng.
 
 ## 4. Tạo bot Telegram "Na Daily"
 1. Trên Telegram, mở **@BotFather**, gửi `/newbot`.
@@ -62,7 +63,7 @@ Bấm đúp **`cai-chay-tu-dong.command`** 1 lần. Na Daily chạy nền (giố
 ## 7. Lỗi thường gặp
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Bài báo **Lỗi** khi lên lịch | Mở bài xem "Kết quả hẹn giờ". Thường do hết đăng nhập: bấm Đăng nhập Chrome, đăng nhập lại, rồi bấm Lên lịch lại |
+| Bài báo **Lỗi** khi lên lịch | Mở bài xem "Kết quả hẹn giờ". Thường do Chrome chưa mở, hết đăng nhập, hoặc tiện ích Playwright MCP Bridge chưa bật: mở Chrome, đăng nhập lại, rồi bấm Lên lịch lại |
 | Telegram không trả lời | Kiểm tra `cau-hinh.json` (bat = true, token đúng), mở lại ứng dụng. Gõ có tag `@tên_bot` |
 | Claude viết mãi không xong | Xem file `du-lieu/nhat-ky/claude.log`. Kiểm tra `claude --version` trong Terminal |
 | Không mở được localhost:3000 | Cửa sổ Terminal của ứng dụng đã bị đóng: bấm đúp `chay-ung-dung.command` lại |

@@ -30,15 +30,29 @@ def trang_thai_hang_doi():
 
 
 def _mcp_config(an_cua_so=False):
-    duong = os.path.join(kho.NHAT_KY, "mcp-playwright%s.json" % ("-an" if an_cua_so else ""))
-    args = ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--user-data-dir",
-            os.path.join(kho.DU_LIEU, "chrome-profile")]
-    if an_cua_so:
-        args.append("--headless")
+    """Cấu hình Playwright MCP.
+    Mặc định (trinh_duyet = "chrome_cua_sep"): dùng thẳng Chrome Sếp đang mở và đã đăng nhập,
+    qua tiện ích "Playwright MCP Bridge". Có playwright_token thì khỏi bấm cho phép mỗi lần.
+    trinh_duyet = "chrome_rieng": hồ sơ Chrome riêng của ứng dụng như cũ."""
+    ch = kho.cau_hinh()
+    dung_chrome_sep = ch.get("trinh_duyet", "chrome_cua_sep") != "chrome_rieng"
+    duong = os.path.join(kho.NHAT_KY, "mcp-playwright%s.json" % ("-an" if an_cua_so and not dung_chrome_sep else ""))
+    may_chu = {}
+    if dung_chrome_sep:
+        args = ["-y", "@playwright/mcp@latest", "--extension"]
+        token = (ch.get("playwright_token") or "").strip()
+        if token and "DAN_" not in token:
+            may_chu["env"] = {"PLAYWRIGHT_MCP_EXTENSION_TOKEN": token}
+    else:
+        args = ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--user-data-dir",
+                os.path.join(kho.DU_LIEU, "chrome-profile")]
+        if an_cua_so:
+            args.append("--headless")
     npx = shutil.which("npx") or next((p for p in ("/usr/local/bin/npx", "/opt/homebrew/bin/npx")
                                        if os.path.exists(p)), "npx")
+    may_chu.update({"command": npx, "args": args})
     with open(duong, "w", encoding="utf-8") as f:
-        json.dump({"mcpServers": {"playwright": {"command": npx, "args": args}}}, f, indent=2)
+        json.dump({"mcpServers": {"playwright": may_chu}}, f, indent=2)
     return duong
 
 
@@ -82,7 +96,7 @@ def prompt_len_lich(bai):
     anh = [os.path.join(kho.GOC, s["anh"]) for s in bai.get("slides", []) if s.get("anh")]
     return ("Đọc CLAUDE.md và quy-trinh/dang-di.md (phần 'Lên lịch tự động từ ứng dụng'). "
             "Lên lịch %s lên các trang %s bằng chức năng Lên lịch / Hẹn giờ có sẵn của nền tảng, "
-            "dùng trình duyệt Playwright (hồ sơ Chrome đã đăng nhập). Ảnh slide theo thứ tự: %s. "
+            "dùng trình duyệt Playwright (Chrome của Sếp, đã đăng nhập sẵn; mở tab mới để làm, xong thì đóng tab đó, không đụng các tab khác của Sếp). Ảnh slide theo thứ tự: %s. "
             "Caption lấy trong file %s. Không bấm Đăng ngay, chỉ Lên lịch đúng %s %s. "
             "Xong thì cập nhật file JSON: trường len_lich = {\"tiktok\": \"ok\" hoặc \"loi: lý do\", "
             "\"facebook\": \"ok\" hoặc \"can_sep_dang\" hoặc \"loi: lý do\"}; trang_thai = \"da_len_lich\" "
