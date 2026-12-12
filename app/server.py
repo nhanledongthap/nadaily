@@ -101,13 +101,19 @@ class XuLy(BaseHTTPRequestHandler):
         with open(duong, "rb") as f:
             self._tra(200, loai=mimetypes.guess_type(duong)[0] or "application/octet-stream", than=f.read())
 
+    @staticmethod
+    def _ten_hop_le(ten):
+        # Máy này, hoặc link riêng Tailscale của Sếp (*.ts.net, chỉ thiết bị của Sếp vào được)
+        ten = (ten or "").lower()
+        return ten in ("localhost", "127.0.0.1") or ten.endswith(".ts.net")
+
     def _chi_cho_may_nay(self):
-        # Chỉ nhận yêu cầu từ chính máy Sếp, chặn trang web lạ gọi vào.
+        # Chỉ nhận yêu cầu từ máy Sếp (hoặc iPhone/iPad của Sếp qua Tailscale), chặn trang web lạ gọi vào.
         host = (self.headers.get("Host") or "").split(":")[0]
         goc = self.headers.get("Origin")
-        if host not in ("localhost", "127.0.0.1"):
+        if not self._ten_hop_le(host):
             return False
-        if goc and urlparse(goc).hostname not in ("localhost", "127.0.0.1"):
+        if goc and not self._ten_hop_le(urlparse(goc).hostname):
             return False
         return True
 

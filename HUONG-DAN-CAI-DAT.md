@@ -78,3 +78,11 @@ Máy Mac ở nhà chỉ cần bật và có mạng. Trong nhóm Na Daily:
 - `@NaDaily_bot duyệt 15` (hoặc nút ✅ Duyệt) → nếu chưa có ảnh, em tự tạo ảnh rồi hẹn giờ.
 - `@NaDaily_bot sửa 15 ...` → nhờ Claude viết lại theo ý Sếp.
 
+## Mở ứng dụng từ iPhone/iPad (Tailscale, mạng riêng của Sếp)
+1. Máy Mac: cài **Tailscale** (https://tailscale.com/download/mac), đăng nhập bằng tài khoản Google của Sếp.
+2. iPhone/iPad: cài **Tailscale** từ App Store, đăng nhập **cùng tài khoản**, bật kết nối.
+3. Máy Mac, mở Terminal, chạy 1 lần: `tailscale serve --bg 3000`
+   (nếu báo không có lệnh `tailscale`: mở Tailscale trên thanh menu > Settings > **Install CLI**, rồi chạy lại). Lần đầu có thể hiện link để bật HTTPS: Sếp mở link, bấm Enable.
+4. Lệnh sẽ in ra link dạng `https://ten-may.xxxx.ts.net`. Mở link đó trên iPhone/iPad (nhớ bật Tailscale) và "Thêm vào MH chính".
+Chỉ thiết bị đăng nhập Tailscale của Sếp mới mở được link này.
+
