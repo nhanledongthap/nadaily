@@ -6,7 +6,7 @@ Mỗi bài phải có mục **"Bảng kiểm chứng"** ở cuối file. Liệt 
 | Loại thông tin | Cách kiểm | Nếu chưa chắc |
 |---|---|---|
 | Giá, giá gốc, % giảm | Poster Sếp gửi, hoặc trang khuyến mãi bachhoaxanh.com | ghi `[CẦN SẾP XÁC NHẬN]` |
-| Thời gian khuyến mãi | Poster hoặc web BHX | ghi `[CẦN SẾP XÁC NHẬN]` |
+| Thời gian khuyến mãi | **Không ghi vào bài** (Sếp chốt 12/12). Chỉ dùng để chọn chương trình đang chạy | không hỏi Sếp, không ghi ngày nào |
 | Phạm vi áp dụng (toàn hệ thống, khu vực, online) | Poster hoặc web BHX | ghi "áp dụng tuỳ cửa hàng" |
 | Phép tính ("tính ra mỗi gói còn X đồng") | Tự tính lại 2 lần, ghi phép tính ra | không đưa con số |
 | Mẹo chọn thực phẩm, bảo quản, an toàn thực phẩm | Đối chiếu nguồn uy tín (Bộ Y tế, Viện Dinh dưỡng, báo chính thống) | nói nhẹ: "kinh nghiệm của mình là..." |
@@ -17,7 +17,7 @@ Mỗi bài phải có mục **"Bảng kiểm chứng"** ở cuối file. Liệt 
 ## Mẫu bảng kiểm chứng (dán cuối bài)
 | Thông tin trong bài | Nguồn | Trạng thái |
 |---|---|---|
-| Ví dụ: Mì X mua 5 tặng 1, đến 20/12 | Poster Sếp gửi 14/12 | ✅ đã khớp |
+| Ví dụ: Mì X mua 5 tặng 1 | Poster Sếp gửi 14/12 | ✅ đã khớp |
 | Ví dụ: tính ra 3.900đ/gói | 23.400 ÷ 6 = 3.900 | ✅ đã tính |
 | Ví dụ: Quán bún cá ở đường Y mở 5h30 | chưa có | ⚠️ CẦN SẾP XÁC NHẬN |
 
