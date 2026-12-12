@@ -19,6 +19,12 @@ Cần có Google Chrome trong thư mục Ứng dụng.
    - Báo không có quyền chạy: gõ trong Terminal `chmod +x ~/Desktop/AI/Na\ Daily/chay-ung-dung.command` rồi bấm đúp lại.
 2. Chrome tự mở **http://localhost:3000**. Cửa sổ Terminal phải để mở; đóng nó là tắt ứng dụng.
 
+## 2b. Cho Na Daily tự chạy khi mở máy (khuyên dùng)
+Bấm đúp **`cai-chay-tu-dong.command`** 1 lần. Na Daily chạy nền (giống Na Work), không cần giữ cửa sổ Terminal, tự bật lại khi mở máy hoặc khi bị lỗi.
+- Nếu macOS chặn chạy nền trong Desktop, file tự chuyển sang cách 2: mỗi lần đăng nhập máy tự mở 1 cửa sổ Terminal Na Daily.
+- Gỡ: bấm đúp `tat-chay-tu-dong.command`. Nhật ký: `~/Library/Logs/nadaily/`.
+- Sửa `cau-hinh.json` xong thì bấm đúp `cai-chay-tu-dong.command` lại để áp dụng.
+
 ## 3. Đăng nhập Chrome riêng của ứng dụng (1 lần)
 Ứng dụng dùng một Chrome riêng để hẹn giờ đăng bài, không đụng Chrome hằng ngày của Sếp.
 1. Trên ứng dụng bấm **Đăng nhập Chrome**.

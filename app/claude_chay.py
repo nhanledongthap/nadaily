@@ -42,7 +42,9 @@ def _chay_claude(prompt, tools, dung_trinh_duyet=False, gioi_han_giay=1200):
         "-p", prompt, "--allowedTools", tools, "--output-format", "text"]
     if dung_trinh_duyet:
         lenh += ["--mcp-config", _mcp_config()]
-    kq = subprocess.run(lenh, cwd=kho.GOC, capture_output=True, text=True, timeout=gioi_han_giay)
+    # Dùng gói Claude của Sếp, không qua cổng trung gian (giống Na Work).
+    moi_truong = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+    kq = subprocess.run(lenh, cwd=kho.GOC, capture_output=True, text=True, timeout=gioi_han_giay, env=moi_truong)
     kho.ghi_nhat_ky("claude.log", "LỆNH: %s\nKẾT QUẢ (%s):\n%s\n%s" % (
         prompt[:300], kq.returncode, kq.stdout[-4000:], kq.stderr[-2000:]))
     return kq.returncode == 0, (kq.stdout or kq.stderr).strip()

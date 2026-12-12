@@ -32,7 +32,7 @@ Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đ�
 - Bài viết lưu ở `du-lieu/bai/<số>.json` (cấu trúc trong `quy-trinh/hom-nay-dang-gi.md`). Thư mục `bai-viet/` cũ không dùng nữa.
 
 ## Ứng dụng Na Daily (`app/`)
-- Chạy trên máy Sếp: bấm đúp `chay-ung-dung.command`, mở http://localhost:3000. Hướng dẫn cài: `HUONG-DAN-CAI-DAT.md`.
+- Chạy trên máy Sếp: tự chạy nền bằng launchd `com.lenhandt.nadaily` (cài bằng `cai-chay-tu-dong.command`, gỡ bằng `tat-chay-tu-dong.command`, log `~/Library/Logs/nadaily/`); hoặc mở tay bằng `chay-ung-dung.command`. Trang: http://localhost:3000. Hướng dẫn cài: `HUONG-DAN-CAI-DAT.md`.
 - Trạng thái bài: Nháp → Đang viết → Chờ duyệt → Đã duyệt → Đang lên lịch → Đã hẹn giờ → Đã đăng (hoặc Từ chối / Lỗi).
 - Ứng dụng giao việc cho Claude bằng `claude -p`, mỗi lần 1 việc. Khi được giao, làm đúng file bài được chỉ định và đặt `trang_thai` như quy trình yêu cầu.
 - Bot Telegram **Na Daily**: Sếp tag @bot trong nhóm để ra lệnh, có nút Duyệt / Sửa / Từ chối. Cấu hình trong `cau-hinh.json` (không đưa lên git).
