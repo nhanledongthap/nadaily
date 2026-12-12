@@ -1,0 +1,155 @@
+"""Hàng đợi việc giao cho Claude (chạy lệnh `claude -p` trên máy Sếp).
+
+Mỗi lúc chỉ chạy 1 việc để không ghi chồng file.
+"""
+import json
+import os
+import queue
+import shlex
+import subprocess
+import threading
+
+import kho
+
+_hang_doi = queue.Queue()
+_dang_chay = {"viec": None}
+_nghe = []  # hàm gọi lại khi xong việc: f(loai, so, thanh_cong, ghi_chu)
+
+TOOLS_VIET = "Read,Write,Edit,Glob,Grep"
+TOOLS_DANG = "Read,Write,Edit,Glob,Grep,mcp__playwright"
+
+
+def dang_ky_nghe(ham):
+    _nghe.append(ham)
+
+
+def trang_thai_hang_doi():
+    return {"dang_chay": _dang_chay["viec"], "con_cho": _hang_doi.qsize()}
+
+
+def _mcp_config():
+    duong = os.path.join(kho.NHAT_KY, "mcp-playwright.json")
+    args = ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--user-data-dir",
+            os.path.join(kho.DU_LIEU, "chrome-profile")]
+    with open(duong, "w", encoding="utf-8") as f:
+        json.dump({"mcpServers": {"playwright": {"command": "npx", "args": args}}}, f, indent=2)
+    return duong
+
+
+def _chay_claude(prompt, tools, dung_trinh_duyet=False, gioi_han_giay=1200):
+    ch = kho.cau_hinh()
+    lenh = shlex.split(ch.get("claude_lenh", "claude")) + [
+        "-p", prompt, "--allowedTools", tools, "--output-format", "text"]
+    if dung_trinh_duyet:
+        lenh += ["--mcp-config", _mcp_config()]
+    kq = subprocess.run(lenh, cwd=kho.GOC, capture_output=True, text=True, timeout=gioi_han_giay)
+    kho.ghi_nhat_ky("claude.log", "LỆNH: %s\nKẾT QUẢ (%s):\n%s\n%s" % (
+        prompt[:300], kq.returncode, kq.stdout[-4000:], kq.stderr[-2000:]))
+    return kq.returncode == 0, (kq.stdout or kq.stderr).strip()
+
+
+def _mo_ta_bai(bai):
+    return "bài số %d (ngày %s, khung %s lúc %s, chủ đề: %s, loại %s)" % (
+        bai["so"], bai.get("ngay"), bai.get("khung"), bai.get("gio"),
+        bai.get("chu_de") or "tự chọn theo lịch", bai.get("loai", "CS"))
+
+
+def prompt_viet(bai, yeu_cau_sua=None):
+    duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
+    p = ("Đọc CLAUDE.md và quy-trinh/hom-nay-dang-gi.md rồi làm đúng quy trình cho %s. "
+         "File dữ liệu của bài là %s. " % (_mo_ta_bai(bai), duong))
+    if yeu_cau_sua:
+        p += ("Đây là YÊU CẦU SỬA của Sếp, giữ phần còn lại, chỉ sửa theo ý này: \"%s\". " % yeu_cau_sua)
+    p += ("Ghi kết quả bằng cách sửa file JSON đó theo mục 'Cấu trúc file bài' trong quy trình, "
+          "đặt trang_thai = \"cho_duyet\". Không đổi các trường so, ngay, khung, gio, trang, lich_su. "
+          "Trả lời ngắn 1-2 câu tóm tắt bài và các mục cần Sếp xác nhận.")
+    return p
+
+
+def prompt_len_lich(bai):
+    duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
+    anh = [os.path.join(kho.GOC, s["anh"]) for s in bai.get("slides", []) if s.get("anh")]
+    return ("Đọc CLAUDE.md và quy-trinh/dang-di.md (phần 'Lên lịch tự động từ ứng dụng'). "
+            "Lên lịch %s lên các trang %s bằng chức năng Lên lịch / Hẹn giờ có sẵn của nền tảng, "
+            "dùng trình duyệt Playwright (hồ sơ Chrome đã đăng nhập). Ảnh slide theo thứ tự: %s. "
+            "Caption lấy trong file %s. Không bấm Đăng ngay, chỉ Lên lịch đúng %s %s. "
+            "Xong thì cập nhật file JSON: trường len_lich = {\"tiktok\": \"ok\" hoặc \"loi: lý do\", "
+            "\"facebook\": \"ok\" hoặc \"can_sep_dang\" hoặc \"loi: lý do\"}; trang_thai = \"da_len_lich\" "
+            "nếu không có lỗi, ngược lại \"loi\". Trả lời ngắn kết quả từng trang."
+            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), json.dumps(anh, ensure_ascii=False),
+               duong, bai.get("ngay"), bai.get("gio")))
+
+
+def prompt_lich_tuan(tu_ngay):
+    return ("Đọc CLAUDE.md và quy-trinh/len-lich-tuan.md. Lập lịch 7 ngày bắt đầu thứ Hai %s. "
+            "Ngoài cập nhật lich/lich-tuan.md, ghi thêm file du-lieu/lich-moi.json là một mảng 14 phần tử "
+            "dạng {\"ngay\": \"YYYY-MM-DD\", \"khung\": \"sang\"|\"chieu\", \"chu_de\": \"...\", "
+            "\"so_chu_de\": số, \"loai\": \"CS\"|\"BH\"}. Trả lời ngắn bảng lịch." % tu_ngay)
+
+
+def them_viec(loai, so=None, **tham_so):
+    """loai: viet | sua | len_lich | lich_tuan"""
+    if so is not None:
+        if loai in ("viet", "sua"):
+            kho.doi_trang_thai(so, "dang_viet", "Giao Claude viết" if loai == "viet" else "Giao Claude sửa: " + tham_so.get("yeu_cau", ""))
+        elif loai == "len_lich":
+            kho.doi_trang_thai(so, "dang_len_lich", "Giao Claude lên lịch")
+    _hang_doi.put((loai, so, tham_so))
+
+
+def _xu_ly(loai, so, tham_so):
+    if loai == "lich_tuan":
+        ok, ghi_chu = _chay_claude(prompt_lich_tuan(tham_so["tu_ngay"]), TOOLS_VIET)
+        duong = os.path.join(kho.DU_LIEU, "lich-moi.json")
+        so_bai = 0
+        if os.path.exists(duong):
+            try:
+                with open(duong, encoding="utf-8") as f:
+                    for o in json.load(f):
+                        kho.tao_bai(o["ngay"], o["khung"], o.get("chu_de", ""), o.get("loai", "CS"), o.get("so_chu_de"))
+                        so_bai += 1
+            finally:
+                os.replace(duong, duong + ".da-nhap")
+        return so_bai > 0, "Đã tạo %d ô bài cho tuần %s. %s" % (so_bai, tham_so["tu_ngay"], ghi_chu[:500])
+
+    bai = kho.doc_bai(so)
+    if bai is None:
+        return False, "Không thấy bài %s" % so
+    if loai in ("viet", "sua"):
+        ok, ghi_chu = _chay_claude(prompt_viet(bai, tham_so.get("yeu_cau")), TOOLS_VIET)
+        bai = kho.doc_bai(so)
+        if bai and bai.get("trang_thai") != "cho_duyet":
+            kho.doi_trang_thai(so, "loi", "Claude chưa viết xong: " + ghi_chu[:300])
+            return False, ghi_chu
+        return ok, ghi_chu
+    if loai == "len_lich":
+        ok, ghi_chu = _chay_claude(prompt_len_lich(bai), TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=1800)
+        bai = kho.doc_bai(so)
+        if bai and bai.get("trang_thai") == "dang_len_lich":
+            kho.doi_trang_thai(so, "loi", "Lên lịch chưa xong: " + ghi_chu[:300])
+            return False, ghi_chu
+        return bool(bai) and bai.get("trang_thai") == "da_len_lich", ghi_chu
+    return False, "Không rõ việc " + loai
+
+
+def _vong_lap():
+    while True:
+        loai, so, tham_so = _hang_doi.get()
+        _dang_chay["viec"] = {"loai": loai, "so": so}
+        try:
+            ok, ghi_chu = _xu_ly(loai, so, tham_so)
+        except Exception as e:  # noqa: BLE001 - báo mọi lỗi về cho Sếp
+            ok, ghi_chu = False, "Lỗi: %s" % e
+            if so is not None:
+                kho.doi_trang_thai(so, "loi", ghi_chu[:300])
+        kho.ghi_nhat_ky("viec.log", "%s %s -> %s %s" % (loai, so, ok, ghi_chu[:300]))
+        _dang_chay["viec"] = None
+        for ham in _nghe:
+            try:
+                ham(loai, so, ok, ghi_chu, tham_so)
+            except Exception as e:  # noqa: BLE001
+                kho.ghi_nhat_ky("loi.log", "nghe: %s" % e)
+
+
+def khoi_dong():
+    threading.Thread(target=_vong_lap, daemon=True, name="claude").start()

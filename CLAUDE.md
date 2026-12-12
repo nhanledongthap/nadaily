@@ -1,5 +1,7 @@
 # Na Daily: trợ lý làm nội dung mỗi ngày
 
+> Quản lý: dự án thuộc **Phòng MKT – Truyền thông**, dưới **Trợ lý Na House** (Sếp giao 12/12/2026). Hồ sơ phòng: `../phong-ban/mkt-truyen-thong.md`. Luật trong file này vẫn là luật gốc của kênh.
+
 Đây là bộ trợ lý giúp Sếp (Lê Nhẫn, quản lý khu vực Bách Hoá Xanh An Giang) ra bài đều mỗi ngày trên TikTok và Facebook.
 
 ## Cách xưng hô với người dùng
@@ -26,5 +28,22 @@ Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đ�
 - **Tuyệt đối không nhắc tên hay so sánh với đối thủ** (chợ khác, siêu thị khác, chuỗi khác, app khác).
 - **Tuyệt đối không nói doanh số, doanh thu, số liệu nội bộ của cửa hàng/khu vực.**
 - Không bịa giá, hạn khuyến mãi, thành phần, công dụng. Thiếu thông tin thì hỏi Sếp hoặc ghi `[CẦN SẾP XÁC NHẬN]`.
-- Không tự bấm Đăng. Sếp luôn duyệt và bấm nút cuối cùng.
-- Bài viết lưu ở `bai-viet/YYYY-MM-DD-sang.md` hoặc `bai-viet/YYYY-MM-DD-chieu.md`.
+- Không đăng bài Sếp chưa duyệt. Bài đã duyệt chỉ đưa lên bằng chức năng **Lên lịch / Hẹn giờ** của nền tảng, đúng giờ trong lịch; không bấm Đăng ngay.
+- Bài viết lưu ở `du-lieu/bai/<số>.json` (cấu trúc trong `quy-trinh/hom-nay-dang-gi.md`). Thư mục `bai-viet/` cũ không dùng nữa.
+
+## Ứng dụng Na Daily (`app/`)
+- Chạy trên máy Sếp: bấm đúp `chay-ung-dung.command`, mở http://localhost:3000. Hướng dẫn cài: `HUONG-DAN-CAI-DAT.md`.
+- Trạng thái bài: Nháp → Đang viết → Chờ duyệt → Đã duyệt → Đang lên lịch → Đã hẹn giờ → Đã đăng (hoặc Từ chối / Lỗi).
+- Ứng dụng giao việc cho Claude bằng `claude -p`, mỗi lần 1 việc. Khi được giao, làm đúng file bài được chỉ định và đặt `trang_thai` như quy trình yêu cầu.
+- Bot Telegram **Na Daily**: Sếp tag @bot trong nhóm để ra lệnh, có nút Duyệt / Sửa / Từ chối. Cấu hình trong `cau-hinh.json` (không đưa lên git).
+
+## Nhân sự Phòng MKT – Truyền thông (Na Daily)
+| Nhân viên | Việc | Ở đâu |
+|---|---|---|
+| Biên tập | Lập lịch tuần 14 bài | `quy-trinh/len-lich-tuan.md`, nút "Lập lịch tuần sau" |
+| Người viết | Viết bài slide + caption | `quy-trinh/hom-nay-dang-gi.md`, nút "Nhờ Claude viết" |
+| Kiểm duyệt | Lọc văn mẫu, kiểm chứng, chặn 2 điều cấm | `quy-tac/`, chạy trước khi đặt Chờ duyệt |
+| Người đăng | Hẹn giờ trên TikTok/Facebook sau khi Sếp duyệt | `quy-trinh/dang-di.md` |
+| Phân tích | Báo cáo tuần | `quy-trinh/bao-cao-kenh.md` |
+
+Tổng Điều Phối (Trợ lý Na House) kiểm lần cuối: bài Chờ duyệt phải qua đủ bộ lọc và bảng kiểm chứng.

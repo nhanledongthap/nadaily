@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Na Daily · Quản trị kênh</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="dau">
+  <div class="logo">Na <b>Daily</b><span>Phòng MKT · Na House</span></div>
+  <label class="chon-trang">Trang
+    <select id="chonTrang"><option value="">Tất cả trang</option></select>
+  </label>
+  <div class="trang-thai-he" id="trangThaiHe"></div>
+</header>
+
+<nav class="tab">
+  <button data-tab="lich" class="dang">📅 Lịch đăng</button>
+  <button data-tab="ds">📋 Danh sách bài</button>
+  <button data-tab="duyet">⏳ Chờ duyệt <span id="soChoDuyet" class="dem">0</span></button>
+  <span class="gian"></span>
+  <button class="phu" id="nutBaiMoi">+ Bài mới</button>
+  <button class="phu" id="nutLichTuan">Lập lịch tuần sau</button>
+  <button class="phu" id="nutChrome" title="Mở Chrome riêng của ứng dụng để Sếp đăng nhập TikTok, Facebook một lần">Đăng nhập Chrome</button>
+</nav>
+
+<main>
+  <section id="tab-lich" class="khung-tab">
+    <div class="dieu-huong-tuan">
+      <button id="tuanTruoc">‹ Tuần trước</button>
+      <h2 id="tieuDeTuan"></h2>
+      <button id="tuanSau">Tuần sau ›</button>
+      <button id="tuanNay" class="nhe">Tuần này</button>
+    </div>
+    <div class="luoi-lich" id="luoiLich"></div>
+    <div class="chu-giai" id="chuGiai"></div>
+  </section>
+
+  <section id="tab-ds" class="khung-tab an">
+    <div class="loc">
+      <select id="locTrangThai"><option value="">Mọi trạng thái</option></select>
+      <input id="locChu" placeholder="Tìm chủ đề, caption…">
+    </div>
+    <table class="bang">
+      <thead><tr><th>#</th><th>Ngày giờ</th><th>Chủ đề</th><th>Loại</th><th>Trang</th><th>Trạng thái</th></tr></thead>
+      <tbody id="bangBai"></tbody>
+    </table>
+  </section>
+
+  <section id="tab-duyet" class="khung-tab an">
+    <div id="dsChoDuyet" class="the-luoi"></div>
+  </section>
+</main>
+
+<div id="nen" class="nen an"></div>
+<aside id="chiTiet" class="chi-tiet an"></aside>
+<div id="thongBao" class="thong-bao an"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -16,36 +16,33 @@ description: Dùng khi Sếp nhắn "hôm nay đăng gì", "bài sáng", "bài c
 - Không có thông tin thật thì không bịa. Viết khung bài, đánh dấu `[CẦN SẾP XÁC NHẬN]`.
 
 ## Bước 3: Viết bài (theo `ho-so/ho-so-thuong-hieu.md`)
-Lưu vào `bai-viet/YYYY-MM-DD-sang.md` hoặc `bai-viet/YYYY-MM-DD-chieu.md` theo mẫu:
+Mỗi bài là 1 file `du-lieu/bai/<số>.json`, ứng dụng Na Daily đọc file này để hiện lịch, chi tiết và nút duyệt.
+- Nếu ứng dụng giao bài (lời nhắc có ghi số bài và đường dẫn file): sửa đúng file đó.
+- Nếu Sếp nhắn trực tiếp: tìm ô bài của khung giờ trong `du-lieu/bai/` (cùng `ngay` và `khung`), chưa có thì tạo file mới với số kế tiếp.
 
-```markdown
-# [Ngày] [Sáng 6h00 | Chiều 14h00]: [Tên chủ đề] ([CS|BH], chủ đề #)
-
-## Móc câu (3 lựa chọn cho slide 1)
-1. ...
-2. ...
-3. ...
-
-## Slide (4 đến 7 slide)
-| Slide | Chữ trên ảnh (ngắn, tối đa 12 chữ) | Ảnh gợi ý chụp / dùng |
-|---|---|---|
-| 1 | [móc câu] | ... |
-| ... | ... | ... |
-| cuối | Ghé Bách Hoá Xanh nhé khách iu / Link ở giỏ hàng | ... |
-
-## Caption TikTok
-(ngắn, 2 đến 4 dòng, có câu hỏi kéo bình luận, 4 đến 6 hashtag)
-
-## Caption Facebook
-(dài hơn, kể chuyện thân thiện như nói với bạn bè, 2 đến 3 hashtag)
-
-## Link tiếp thị (chỉ bài BH)
-- TikTok Shop: [link Sếp gửi]
-- Shopee/Lazada: [link Sếp gửi]
-
-## Bảng kiểm chứng
-(theo `quy-tac/kiem-chung.md`)
+### Cấu trúc file bài
+```json
+{
+  "so": 12, "ngay": "2026-12-14", "khung": "sang", "gio": "06:00",
+  "trang": ["tiktok", "facebook"],
+  "chu_de": "Top 5 deal tuần này", "so_chu_de": 1, "loai": "CS",
+  "tieu_de": "Tiêu đề ngắn của bài",
+  "moc_cau": ["Lựa chọn 1 cho slide đầu", "Lựa chọn 2", "Lựa chọn 3"],
+  "slides": [
+    {"chu": "Chữ trên ảnh, tối đa 12 chữ", "goi_y_anh": "Ảnh nên chụp / dùng"}
+  ],
+  "caption_tiktok": "2 đến 4 dòng, có câu hỏi kéo bình luận",
+  "caption_facebook": "Dài hơn, kể chuyện thân thiện như nói với bạn bè",
+  "hashtags": ["#bachhoaxanh", "#bhx", "#khuyenmai"],
+  "links": [{"nen_tang": "TikTok Shop", "url": "link Sếp gửi"}],
+  "kiem_chung": [{"thong_tin": "...", "nguon": "...", "trang_thai": "✅ đã khớp | ⚠️ CẦN SẾP XÁC NHẬN"}],
+  "trang_thai": "cho_duyet"
+}
 ```
+- 4 đến 7 slide. Slide 1 dùng móc câu số 1. Slide cuối: "Ghé Bách Hoá Xanh nhé khách iu" hoặc mời bấm giỏ hàng (bài BH).
+- Giữ nguyên các trường khác đã có trong file (`len_lich`, `link_dang`, `lich_su`, `anh`, `anh_nen` của slide...).
+- Bài CS để `links` rỗng. Bài BH chỉ dùng link Sếp gửi, không tự tạo link.
+- Ảnh: Sếp tải poster/ảnh nền trong ứng dụng rồi bấm "Tạo ảnh slide". Claude không tự vẽ ảnh.
 
 ## Bước 4: Lọc và kiểm
 1. Chạy `quy-tac/bo-loc-van-mau.md` trên toàn bộ chữ, sửa hết cụm cấm.
@@ -53,6 +50,6 @@ Lưu vào `bai-viet/YYYY-MM-DD-sang.md` hoặc `bai-viet/YYYY-MM-DD-chieu.md` th
 3. Điền bảng kiểm chứng.
 
 ## Bước 5: Giao bài và ghi sổ
-1. Đổi trạng thái trong `lich/lich-tuan.md` thành ✍️.
-2. Thêm 1 dòng vào `so-theo-doi.md` (cột TikTok/Facebook để trống).
-3. Trả lời Sếp ngắn: chủ đề, móc câu đề xuất, các mục ⚠️ cần Sếp xác nhận, và nhắc "duyệt xong nhắn **đăng đi**".
+1. Đặt `"trang_thai": "cho_duyet"` trong file bài (ứng dụng sẽ hiện nút Duyệt và gửi Telegram).
+2. Đổi trạng thái trong `lich/lich-tuan.md` thành ✍️, thêm 1 dòng vào `so-theo-doi.md` (cột TikTok/Facebook để trống).
+3. Trả lời ngắn: chủ đề, móc câu đề xuất, các mục ⚠️ cần Sếp xác nhận.

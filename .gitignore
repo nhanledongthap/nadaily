@@ -1,0 +1,6 @@
+cau-hinh.json
+du-lieu/chrome-profile/
+du-lieu/nhat-ky/
+__pycache__/
+*.pyc
+.DS_Store

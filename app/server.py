@@ -1,0 +1,250 @@
+"""Ứng dụng Na Daily: chạy trên máy Sếp, mở http://localhost:3000
+
+Chạy:  python3 app/server.py
+"""
+import base64
+import datetime
+import json
+import mimetypes
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote, urlparse
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import claude_chay  # noqa: E402
+import kho  # noqa: E402
+import telegram_bot  # noqa: E402
+
+TINH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+TRUONG_SUA = ["tieu_de", "chu_de", "so_chu_de", "loai", "ngay", "khung", "gio", "trang", "moc_cau", "slides",
+              "caption_tiktok", "caption_facebook", "hashtags", "links", "kiem_chung", "ghi_chu"]
+TEN_FILE = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
+
+
+def tb_telegram(chu, nut=None):
+    if telegram_bot.BOT:
+        telegram_bot.BOT.thong_bao(chu, nut)
+
+
+def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
+    if not telegram_bot.BOT:
+        return
+    if loai in ("viet", "sua"):
+        bai = kho.doc_bai(so)
+        if ok and bai:
+            for chat_id in telegram_bot.BOT.ch.get("nhom_cho_phep", []):
+                telegram_bot.BOT.gui(chat_id, "📝 Bài #%d đã viết xong, Sếp duyệt giúp em:" % so)
+                telegram_bot.BOT.gui_bai(chat_id, bai)
+        else:
+            tb_telegram("⚠️ Bài #%s chưa viết được: %s" % (so, ghi_chu[:500]))
+    elif loai == "len_lich":
+        bai = kho.doc_bai(so) or {}
+        kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
+        tb_telegram(("⏰ Bài #%s đã hẹn giờ %s %s. %s" if ok else "⚠️ Bài #%s lên lịch chưa được (%s %s). %s")
+                    % (so, bai.get("ngay"), bai.get("gio"), kq or ghi_chu[:400]))
+    elif loai == "lich_tuan":
+        tb_telegram(("📅 " if ok else "⚠️ ") + ghi_chu[:1500])
+
+
+def vong_nhac_gio():
+    """Tới giờ đăng thì nhắc Sếp kiểm tra, nhất là bài Facebook cần Sếp tự bấm."""
+    while True:
+        try:
+            bay_gio = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+            for bai in kho.ds_bai():
+                if bai.get("da_nhac") or bai.get("trang_thai") not in ("da_len_lich", "da_duyet"):
+                    continue
+                if "%s %s" % (bai.get("ngay"), bai.get("gio")) <= bay_gio:
+                    ll = bai.get("len_lich") or {}
+                    chu = "🔔 Tới giờ đăng bài #%d: %s." % (bai["so"], bai.get("tieu_de") or bai.get("chu_de"))
+                    if any(v != "ok" for v in ll.values()) or not ll:
+                        chu += " Có trang chưa hẹn giờ được (%s), Sếp mở ứng dụng để đăng tay nhé." % (
+                            ", ".join("%s: %s" % kv for kv in ll.items()) or "chưa lên lịch")
+                    else:
+                        chu += " Nền tảng sẽ tự đăng, Sếp kiểm tra giúp em rồi bấm Đã đăng."
+                    tb_telegram(chu, telegram_bot.BotNaDaily.nut_bai(bai))
+                    bai["da_nhac"] = True
+                    kho.luu_bai(bai, "Đã nhắc giờ đăng")
+        except Exception as e:  # noqa: BLE001
+            kho.ghi_nhat_ky("loi.log", "nhắc giờ: %s" % e)
+        time.sleep(30)
+
+
+class XuLy(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _tra(self, ma, du_lieu=None, loai="application/json; charset=utf-8", than=None):
+        if than is None:
+            than = json.dumps(du_lieu, ensure_ascii=False).encode("utf-8")
+        self.send_response(ma)
+        self.send_header("Content-Type", loai)
+        self.send_header("Content-Length", str(len(than)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(than)
+
+    def _doc_than(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if not n:
+            return {}
+        return json.loads(self.rfile.read(n).decode("utf-8"))
+
+    def _file(self, duong):
+        if not os.path.isfile(duong):
+            return self._tra(404, {"loi": "không thấy"})
+        with open(duong, "rb") as f:
+            self._tra(200, loai=mimetypes.guess_type(duong)[0] or "application/octet-stream", than=f.read())
+
+    def _chi_cho_may_nay(self):
+        # Chỉ nhận yêu cầu từ chính máy Sếp, chặn trang web lạ gọi vào.
+        host = (self.headers.get("Host") or "").split(":")[0]
+        goc = self.headers.get("Origin")
+        if host not in ("localhost", "127.0.0.1"):
+            return False
+        if goc and urlparse(goc).hostname not in ("localhost", "127.0.0.1"):
+            return False
+        return True
+
+    def do_GET(self):
+        if not self._chi_cho_may_nay():
+            return self._tra(403, {"loi": "chỉ dùng trên máy này"})
+        p = unquote(urlparse(self.path).path)
+        if p in ("/", "/index.html"):
+            return self._file(os.path.join(TINH, "index.html"))
+        if p.startswith("/static/"):
+            ten = os.path.basename(p)
+            return self._file(os.path.join(TINH, ten))
+        if p.startswith("/du-lieu/anh/"):
+            duong = os.path.realpath(os.path.join(kho.GOC, p.lstrip("/")))
+            if not duong.startswith(os.path.realpath(kho.THU_MUC_ANH) + os.sep):
+                return self._tra(403, {"loi": "cấm"})
+            return self._file(duong)
+        if p == "/api/tong-quan":
+            ch = kho.cau_hinh()
+            return self._tra(200, {
+                "trang": kho.ds_trang(), "trang_thai": kho.TRANG_THAI,
+                "hang_doi": claude_chay.trang_thai_hang_doi(),
+                "telegram": telegram_bot.BOT.ten if telegram_bot.BOT else None,
+                "gio_dang": ch.get("gio_dang"), "tu_dong_len_lich": ch.get("tu_dong_len_lich", True),
+            })
+        if p == "/api/bai":
+            return self._tra(200, kho.ds_bai())
+        m = re.match(r"^/api/bai/(\d+)$", p)
+        if m:
+            bai = kho.doc_bai(int(m.group(1)))
+            return self._tra(200 if bai else 404, bai or {"loi": "không có bài"})
+        self._tra(404, {"loi": "không thấy"})
+
+    def do_DELETE(self):
+        if not self._chi_cho_may_nay():
+            return self._tra(403, {"loi": "chỉ dùng trên máy này"})
+        m = re.match(r"^/api/bai/(\d+)$", urlparse(self.path).path)
+        if not m:
+            return self._tra(404, {"loi": "không thấy"})
+        bai = kho.doc_bai(int(m.group(1)))
+        if not bai or bai.get("trang_thai") not in ("nhap", "tu_choi", "loi"):
+            return self._tra(400, {"loi": "Chỉ xoá được bài Nháp, Từ chối hoặc Lỗi."})
+        os.remove(kho.duong_dan_bai(bai["so"]))
+        self._tra(200, {"ok": True})
+
+    def do_PUT(self):
+        if not self._chi_cho_may_nay():
+            return self._tra(403, {"loi": "chỉ dùng trên máy này"})
+        m = re.match(r"^/api/bai/(\d+)$", urlparse(self.path).path)
+        if not m:
+            return self._tra(404, {"loi": "không thấy"})
+        bai = kho.doc_bai(int(m.group(1)))
+        if not bai:
+            return self._tra(404, {"loi": "không có bài"})
+        moi = self._doc_than()
+        for k in TRUONG_SUA:
+            if k in moi:
+                bai[k] = moi[k]
+        viec = "Sếp sửa trên ứng dụng"
+        if bai.get("trang_thai") in ("da_duyet", "da_len_lich", "loi"):
+            bai["trang_thai"] = "cho_duyet"
+            bai["da_nhac"] = False
+            viec += " (cần duyệt lại"
+            viec += ", lưu ý bài đã hẹn giờ trên nền tảng)" if bai.get("len_lich") else ")"
+        self._tra(200, kho.luu_bai(bai, viec))
+
+    def do_POST(self):
+        if not self._chi_cho_may_nay():
+            return self._tra(403, {"loi": "chỉ dùng trên máy này"})
+        p = urlparse(self.path).path
+        than = self._doc_than()
+        if p == "/api/bai":
+            bai = kho.tao_bai(than.get("ngay"), than.get("khung", "sang"), than.get("chu_de", ""), than.get("loai", "CS"))
+            return self._tra(200, bai)
+        if p == "/api/lich-tuan":
+            claude_chay.them_viec("lich_tuan", tu_ngay=than["tu_ngay"])
+            return self._tra(200, {"ok": True, "tin": "Đang lập lịch tuần, vài phút sau tải lại trang."})
+        if p == "/api/dang-nhap-chrome":
+            chrome = kho.cau_hinh().get("chrome_duong_dan")
+            ho_so = os.path.join(kho.DU_LIEU, "chrome-profile")
+            subprocess.Popen([chrome, "--user-data-dir=" + ho_so, "https://www.tiktok.com/login",
+                              "https://www.facebook.com/"])
+            return self._tra(200, {"ok": True})
+        m = re.match(r"^/api/bai/(\d+)/([a-z-]+)$", p)
+        if not m:
+            return self._tra(404, {"loi": "không thấy"})
+        so, viec = int(m.group(1)), m.group(2)
+        bai = kho.doc_bai(so)
+        if not bai:
+            return self._tra(404, {"loi": "không có bài"})
+        if viec == "duyet":
+            return self._tra(200, {"tin": telegram_bot.duyet_bai(so), "bai": kho.doc_bai(so)})
+        if viec == "gui-duyet":
+            return self._tra(200, {"bai": kho.doi_trang_thai(so, "cho_duyet", "Gửi chờ duyệt")})
+        if viec == "tu-choi":
+            return self._tra(200, {"bai": kho.doi_trang_thai(so, "tu_choi", "Sếp từ chối")})
+        if viec == "da-dang":
+            return self._tra(200, {"bai": kho.doi_trang_thai(so, "da_dang", "Sếp báo đã đăng", link_dang=than.get("link_dang", bai.get("link_dang", {})))})
+        if viec == "viet":
+            claude_chay.them_viec("viet", so)
+            return self._tra(200, {"tin": "Em đang viết bài, xong sẽ chuyển sang Chờ duyệt."})
+        if viec == "sua":
+            claude_chay.them_viec("sua", so, yeu_cau=than.get("yeu_cau", ""))
+            return self._tra(200, {"tin": "Em đang sửa bài theo ý Sếp."})
+        if viec == "len-lich":
+            claude_chay.them_viec("len_lich", so)
+            return self._tra(200, {"tin": "Em đang đưa bài lên lịch hẹn giờ."})
+        if viec == "anh":
+            ten = than.get("ten", "")
+            if not TEN_FILE.match(ten):
+                return self._tra(400, {"loi": "tên file không hợp lệ"})
+            thu_muc = os.path.join(kho.THU_MUC_ANH, str(so))
+            os.makedirs(thu_muc, exist_ok=True)
+            du_lieu = than.get("du_lieu", "")
+            if "," in du_lieu:
+                du_lieu = du_lieu.split(",", 1)[1]
+            with open(os.path.join(thu_muc, ten), "wb") as f:
+                f.write(base64.b64decode(du_lieu))
+            return self._tra(200, {"duong": "du-lieu/anh/%d/%s" % (so, ten)})
+        self._tra(404, {"loi": "không thấy"})
+
+
+def main():
+    ch = kho.cau_hinh()
+    claude_chay.dang_ky_nghe(khi_xong_viec)
+    claude_chay.khoi_dong()
+    try:
+        ten_bot = telegram_bot.khoi_dong()
+    except Exception as e:  # noqa: BLE001
+        ten_bot = None
+        print("⚠️  Không kết nối được Telegram: %s" % e)
+    threading.Thread(target=vong_nhac_gio, daemon=True, name="nhac").start()
+    cong = int(os.environ.get("NA_DAILY_CONG", ch.get("cong", 3000)))
+    print("✅ Na Daily đang chạy: http://localhost:%d" % cong)
+    print("   Telegram: %s" % ("@" + ten_bot if ten_bot else "chưa bật (xem cau-hinh.json)"))
+    ThreadingHTTPServer(("127.0.0.1", cong), XuLy).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

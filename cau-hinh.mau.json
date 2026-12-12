@@ -1,0 +1,13 @@
+{
+  "cong": 3000,
+  "claude_lenh": "claude",
+  "gio_dang": {"sang": "06:00", "chieu": "14:00"},
+  "tu_dong_len_lich": true,
+  "chrome_duong_dan": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "telegram": {
+    "bat": false,
+    "token": "DAN_TOKEN_TU_BOTFATHER_VAO_DAY",
+    "nhom_cho_phep": [],
+    "nguoi_cho_phep": []
+  }
+}
