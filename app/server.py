@@ -47,6 +47,11 @@ def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
         kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
         tb_telegram(("⏰ Bài #%s đã hẹn giờ %s %s. %s" if ok else "⚠️ Bài #%s lên lịch chưa được (%s %s). %s")
                     % (so, bai.get("ngay"), bai.get("gio"), kq or ghi_chu[:400]))
+    elif loai == "cap_nhat":
+        bai = kho.doc_bai(so) or {}
+        kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
+        tb_telegram(("✏️ Bài #%s đã cập nhật trên nền tảng, hẹn %s %s. %s" if ok else "⚠️ Bài #%s cập nhật chưa được (%s %s). %s")
+                    % (so, bai.get("ngay"), bai.get("gio"), kq or ghi_chu[:400]))
     elif loai == "huy_lich":
         bai = kho.doc_bai(so) or {}
         kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
@@ -174,10 +179,26 @@ class XuLy(BaseHTTPRequestHandler):
         if not bai:
             return self._tra(404, {"loi": "không có bài"})
         moi = self._doc_than()
+        cu_lich = {"ngay": bai.get("ngay"), "gio": bai.get("gio")}
+        cu_slides = bai.get("slides") or []
+        if isinstance(moi.get("slides"), list):
+            # Chữ hoặc nền slide đổi mà ảnh vẫn là ảnh cũ: bỏ ảnh cũ để tạo lại
+            for i, sl in enumerate(moi["slides"]):
+                c = cu_slides[i] if i < len(cu_slides) else {}
+                if sl.get("anh") and sl.get("anh") == c.get("anh") and (
+                        sl.get("chu") != c.get("chu") or sl.get("anh_nen") != c.get("anh_nen")):
+                    sl.pop("anh", None)
         for k in TRUONG_SUA:
             if k in moi:
                 bai[k] = moi[k]
         viec = "Sếp sửa trên ứng dụng"
+        if moi.get("giu_duyet") and bai.get("trang_thai") in ("da_duyet", "da_len_lich"):
+            # Sếp sửa bài đã duyệt và chọn cập nhật luôn: giữ duyệt, bài đã hẹn giờ thì em sửa trên nền tảng
+            da_hen = bai.get("trang_thai") == "da_len_lich"
+            kho.luu_bai(bai, viec + " (giữ duyệt%s)" % (", cập nhật lên TikTok/Facebook" if da_hen else ""))
+            if da_hen and not moi.get("chua_cap_nhat"):
+                claude_chay.them_viec_can_anh("cap_nhat", bai["so"], cu=cu_lich)
+            return self._tra(200, kho.doc_bai(bai["so"]))
         if bai.get("trang_thai") in ("da_duyet", "da_len_lich", "loi"):
             bai["trang_thai"] = "cho_duyet"
             bai["da_nhac"] = False
@@ -223,6 +244,11 @@ class XuLy(BaseHTTPRequestHandler):
         if viec == "sua":
             claude_chay.them_viec("sua", so, yeu_cau=than.get("yeu_cau", ""))
             return self._tra(200, {"tin": "Em đang sửa bài theo ý Sếp."})
+        if viec == "doi-lich":
+            ngay, gio = str(than.get("ngay", "")), str(than.get("gio", ""))
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", ngay) or not re.match(r"^\d{2}:\d{2}$", gio):
+                return self._tra(400, {"loi": "ngày/giờ không hợp lệ"})
+            return self._tra(200, {"tin": claude_chay.doi_lich(so, ngay, gio)})
         if viec == "dung":
             return self._tra(200, {"tin": claude_chay.dung(so)})
         if viec == "huy-lich":

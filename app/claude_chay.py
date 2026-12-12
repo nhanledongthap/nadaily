@@ -12,6 +12,7 @@ import subprocess
 import threading
 
 import kho
+import ve_anh
 
 _hang_doi = queue.Queue()
 _dang_chay = {"viec": None}
@@ -181,6 +182,8 @@ def them_viec(loai, so=None, **tham_so):
             kho.doi_trang_thai(so, "dang_viet", "Giao Claude viết" if loai == "viet" else "Giao Claude sửa: " + tham_so.get("yeu_cau", ""))
         elif loai == "len_lich":
             kho.doi_trang_thai(so, "dang_len_lich", "Giao Claude lên lịch")
+        elif loai == "cap_nhat":
+            kho.doi_trang_thai(so, "dang_len_lich", "Giao Claude cập nhật bài đã hẹn giờ")
         elif loai == "huy_lich":
             kho.doi_trang_thai(so, "dang_huy_lich", "Giao Claude huỷ lịch")
     _hang_doi.put((loai, so, tham_so))
@@ -195,6 +198,56 @@ def prompt_huy_lich(bai):
             "Xong cập nhật file JSON: len_lich = {\"tiktok\": \"da_huy\" hoặc \"khong_thay\" hoặc \"loi: lý do\", "
             "\"facebook\": ...}; trang_thai = \"cho_duyet\" nếu không còn lịch nào, ngược lại \"loi\". Trả lời ngắn từng trang."
             % (_mo_ta_bai(bai), bai.get("ngay"), bai.get("gio"), ", ".join(bai.get("trang", [])), duong))
+
+
+def prompt_cap_nhat(bai, cu):
+    duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
+    anh = [os.path.join(kho.GOC, s["anh"]) for s in bai.get("slides", []) if s.get("anh")]
+    return ("Đọc CLAUDE.md và quy-trinh/dang-di.md (phần 'Cập nhật bài đã hẹn giờ'). %s ĐÃ HẸN GIỜ trên %s lúc %s %s. "
+            "Sếp vừa sửa bài (nội dung và/hoặc giờ). Bản mới trong file %s: giờ đăng mới %s %s, ảnh slide theo thứ tự: %s. "
+            "Dùng trình duyệt Playwright (Chrome của Sếp; mở tab mới, xong đóng tab đó, không đụng tab khác). "
+            "Trên từng trang: tìm đúng bài đang hẹn giờ cũ, sửa cho khớp bản mới (caption, ảnh, giờ). "
+            "Nếu nền tảng không cho sửa phần cần đổi thì xoá bài hẹn cũ rồi Lên lịch lại bằng bản mới đúng giờ mới. "
+            "Không bấm Đăng ngay. Không đụng bài khác. Xong cập nhật file JSON: len_lich = {\"tiktok\": \"ok\" hoặc \"loi: lý do\", "
+            "\"facebook\": ...}; trang_thai = \"da_len_lich\" nếu không lỗi, ngược lại \"loi\". Trả lời ngắn từng trang."
+            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), cu.get("ngay"), cu.get("gio"), duong,
+               bai.get("ngay"), bai.get("gio"), json.dumps(anh, ensure_ascii=False)))
+
+
+def them_viec_can_anh(loai, so, **tham_so):
+    """Như them_viec, nhưng nếu bài thiếu ảnh slide thì tạo ảnh trước (chạy nền)."""
+    bai = kho.doc_bai(so)
+    if not bai or not any(not s.get("anh") for s in bai.get("slides", [])):
+        them_viec(loai, so, **tham_so)
+        return False
+
+    def _lam():
+        ok, kq = ve_anh.tao_anh(so)
+        if not ok:
+            kho.doi_trang_thai(so, "loi", "Tạo ảnh lỗi: %s" % kq)
+            for ham in _nghe:
+                try:
+                    ham(loai, so, False, "Tạo ảnh lỗi: %s" % kq, tham_so)
+                except Exception:  # noqa: BLE001
+                    pass
+            return
+        them_viec(loai, so, **tham_so)
+    threading.Thread(target=_lam, daemon=True).start()
+    return True
+
+
+def doi_lich(so, ngay, gio):
+    """Đổi giờ đăng. Bài đã hẹn giờ trên nền tảng thì giao Claude sửa giờ ở đó."""
+    bai = kho.doc_bai(so)
+    cu = {"ngay": bai.get("ngay"), "gio": bai.get("gio")}
+    bai["ngay"], bai["gio"] = ngay, gio
+    bai["khung"] = "sang" if gio < "12:00" else "chieu"
+    bai["da_nhac"] = False
+    kho.luu_bai(bai, "Đổi lịch %s %s → %s %s" % (cu["ngay"], cu["gio"], ngay, gio))
+    if bai.get("trang_thai") == "da_len_lich":
+        them_viec_can_anh("cap_nhat", so, cu=cu)
+        return "Đã đổi lịch bài #%d sang %s %s. Em đang sửa giờ hẹn trên TikTok/Facebook." % (so, ngay, gio)
+    return "Đã đổi lịch bài #%d sang %s %s." % (so, ngay, gio)
 
 
 def _xu_ly(loai, so, tham_so):
@@ -232,8 +285,9 @@ def _xu_ly(loai, so, tham_so):
             kho.doi_trang_thai(so, "loi", "Huỷ lịch chưa xong: " + ghi_chu[:300])
             return False, ghi_chu
         return bool(bai) and bai.get("trang_thai") == "cho_duyet", ghi_chu
-    if loai == "len_lich":
-        ok, ghi_chu = _chay_claude(prompt_len_lich(bai), TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=1800)
+    if loai in ("len_lich", "cap_nhat"):
+        nhac = prompt_len_lich(bai) if loai == "len_lich" else prompt_cap_nhat(bai, tham_so.get("cu") or {})
+        ok, ghi_chu = _chay_claude(nhac, TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=1800)
         if so in _da_dung:
             _da_dung.discard(so)
             kho.doi_trang_thai(so, "cho_duyet", "Đã dừng lên lịch theo lệnh Sếp")

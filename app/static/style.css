@@ -110,3 +110,8 @@ main { padding: 18px 20px 60px; max-width: 1400px; margin: 0 auto; }
   .luoi-lich { grid-template-columns: 54px repeat(7, 140px); }
   .dieu-huong-tuan h2 { min-width: 0; font-size: 15px; }
 }
+
+.hang-nho { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.nut-nho { font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px solid #cfd8d2; background: #fff; cursor: pointer; }
+.nut-nho:hover { background: #eef7f0; }
+.nut-nho.do { color: #b42318; border-color: #f1c0bb; }

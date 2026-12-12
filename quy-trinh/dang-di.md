@@ -39,3 +39,10 @@ Khi Sếp bấm **Duyệt** trong ứng dụng hoặc trên Telegram, ứng dụ
 3. Facebook: trang cá nhân > Quản lý bài viết / Bài viết đã lên lịch: tìm bài khớp giờ hẹn và caption → Xoá.
 4. Chỉ xoá đúng bài hẹn giờ đó. Không xoá bài đã đăng, không đụng bài khác. Không thấy thì ghi `khong_thay`.
 5. Ghi `len_lich` từng trang (`da_huy` / `khong_thay` / `loi: ...`), `trang_thai` = `cho_duyet` nếu không còn lịch, ngược lại `loi`.
+
+## Cập nhật bài đã hẹn giờ (khi Sếp sửa nội dung hoặc đổi lịch)
+1. Dùng Chrome của Sếp (tab mới, xong đóng tab).
+2. Tìm đúng bài đang hẹn giờ theo **giờ hẹn cũ** và caption.
+3. Sửa cho khớp bản mới trong file bài: caption, ảnh, giờ hẹn mới.
+4. Nền tảng không cho sửa phần cần đổi (thường là ảnh) → xoá bài hẹn cũ, rồi Lên lịch lại bằng bản mới đúng giờ mới. Không bấm Đăng ngay.
+5. Ghi `len_lich` từng trang, `trang_thai` = `da_len_lich` nếu ổn, ngược lại `loi`.

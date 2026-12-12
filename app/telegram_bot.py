@@ -22,6 +22,7 @@ HUONG_DAN = """Na Daily nghe lệnh ạ. Sếp tag @{ten} rồi gõ:
 • duyệt 12 : duyệt bài 12 (em tự hẹn giờ đăng)
 • sửa 12 đổi câu mở đầu vui hơn : em viết lại theo ý Sếp
 • từ chối 12
+• đổi lịch 12 15/12 14:00 : đổi giờ đăng (đã hẹn giờ thì em sửa trên TikTok/Facebook)
 • dừng 12 : dừng ngay việc đang làm với bài 12 (vd lỡ bấm duyệt)
 • huỷ lịch 12 : gỡ bài 12 đã hẹn giờ trên TikTok/Facebook
 • đã đăng 12 : đánh dấu đã đăng
@@ -381,6 +382,20 @@ class BotNaDaily(object):
                 return None
             claude_chay.them_viec("sua", so, yeu_cau=y)
             return self.gui(chat_id, "Dạ, em đang sửa bài #%d." % so, tra_loi=msg_id)
+        if k.startswith("doi lich") or k.startswith("doilich"):
+            mm = re.search(r"(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\s+(\d{1,2})[:h](\d{2})", chu)
+            if not mm:
+                return self.gui(chat_id, "Sếp gõ: đổi lịch <số bài> <dd/mm> <hh:mm>, ví dụ: đổi lịch 15 14/12 14:00", tra_loi=msg_id)
+            hom_nay = datetime.date.today()
+            nam = int(mm.group(3)) if mm.group(3) else hom_nay.year
+            try:
+                ngay = datetime.date(nam, int(mm.group(2)), int(mm.group(1)))
+                if not mm.group(3) and ngay < hom_nay:
+                    ngay = ngay.replace(year=nam + 1)
+            except ValueError:
+                return self.gui(chat_id, "Ngày không hợp lệ ạ.", tra_loi=msg_id)
+            gio = "%02d:%s" % (int(mm.group(4)), mm.group(5))
+            return self.gui(chat_id, claude_chay.doi_lich(so, ngay.isoformat(), gio), tra_loi=msg_id)
         if k.startswith("dung"):
             return self.gui(chat_id, claude_chay.dung(so), tra_loi=msg_id)
         if k.startswith("huy lich") or k.startswith("huylich"):
