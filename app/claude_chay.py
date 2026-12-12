@@ -3,6 +3,7 @@
 Mỗi lúc chỉ chạy 1 việc để không ghi chồng file.
 """
 import json
+import shutil
 import os
 import queue
 import shlex
@@ -34,8 +35,10 @@ def _mcp_config(an_cua_so=False):
             os.path.join(kho.DU_LIEU, "chrome-profile")]
     if an_cua_so:
         args.append("--headless")
+    npx = shutil.which("npx") or next((p for p in ("/usr/local/bin/npx", "/opt/homebrew/bin/npx")
+                                       if os.path.exists(p)), "npx")
     with open(duong, "w", encoding="utf-8") as f:
-        json.dump({"mcpServers": {"playwright": {"command": "npx", "args": args}}}, f, indent=2)
+        json.dump({"mcpServers": {"playwright": {"command": npx, "args": args}}}, f, indent=2)
     return duong
 
 
