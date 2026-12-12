@@ -15,7 +15,8 @@ _hang_doi = queue.Queue()
 _dang_chay = {"viec": None}
 _nghe = []  # hàm gọi lại khi xong việc: f(loai, so, thanh_cong, ghi_chu)
 
-TOOLS_VIET = "Read,Write,Edit,Glob,Grep"
+TOOLS_VIET = "Read,Write,Edit,Glob,Grep,WebFetch,mcp__playwright"
+TOOLS_LICH = "Read,Write,Edit,Glob,Grep"
 TOOLS_DANG = "Read,Write,Edit,Glob,Grep,mcp__playwright"
 
 
@@ -27,21 +28,23 @@ def trang_thai_hang_doi():
     return {"dang_chay": _dang_chay["viec"], "con_cho": _hang_doi.qsize()}
 
 
-def _mcp_config():
-    duong = os.path.join(kho.NHAT_KY, "mcp-playwright.json")
+def _mcp_config(an_cua_so=False):
+    duong = os.path.join(kho.NHAT_KY, "mcp-playwright%s.json" % ("-an" if an_cua_so else ""))
     args = ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--user-data-dir",
             os.path.join(kho.DU_LIEU, "chrome-profile")]
+    if an_cua_so:
+        args.append("--headless")
     with open(duong, "w", encoding="utf-8") as f:
         json.dump({"mcpServers": {"playwright": {"command": "npx", "args": args}}}, f, indent=2)
     return duong
 
 
-def _chay_claude(prompt, tools, dung_trinh_duyet=False, gioi_han_giay=1200):
+def _chay_claude(prompt, tools, dung_trinh_duyet=False, gioi_han_giay=1200, an_cua_so=False):
     ch = kho.cau_hinh()
     lenh = shlex.split(ch.get("claude_lenh", "claude")) + [
         "-p", prompt, "--allowedTools", tools, "--output-format", "text"]
     if dung_trinh_duyet:
-        lenh += ["--mcp-config", _mcp_config()]
+        lenh += ["--mcp-config", _mcp_config(an_cua_so)]
     # Dùng gói Claude của Sếp, không qua cổng trung gian (giống Na Work).
     moi_truong = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
     thu_muc_cau_hinh = ch.get("claude_config_dir")
@@ -104,7 +107,7 @@ def them_viec(loai, so=None, **tham_so):
 
 def _xu_ly(loai, so, tham_so):
     if loai == "lich_tuan":
-        ok, ghi_chu = _chay_claude(prompt_lich_tuan(tham_so["tu_ngay"]), TOOLS_VIET)
+        ok, ghi_chu = _chay_claude(prompt_lich_tuan(tham_so["tu_ngay"]), TOOLS_LICH)
         duong = os.path.join(kho.DU_LIEU, "lich-moi.json")
         so_bai = 0
         if os.path.exists(duong):
@@ -121,7 +124,7 @@ def _xu_ly(loai, so, tham_so):
     if bai is None:
         return False, "Không thấy bài %s" % so
     if loai in ("viet", "sua"):
-        ok, ghi_chu = _chay_claude(prompt_viet(bai, tham_so.get("yeu_cau")), TOOLS_VIET)
+        ok, ghi_chu = _chay_claude(prompt_viet(bai, tham_so.get("yeu_cau")), TOOLS_VIET, dung_trinh_duyet=True, an_cua_so=True)
         bai = kho.doc_bai(so)
         if bai and bai.get("trang_thai") != "cho_duyet":
             kho.doi_trang_thai(so, "loi", "Claude chưa viết xong: " + ghi_chu[:300])

@@ -42,6 +42,9 @@ _Lập ngày 12/12/2026 từ phỏng vấn Sếp và xem kênh. Sửa file này 
 - Nền tảng: TikTok Shop (chính), Shopee, Lazada.
 - Bài bán hàng phải là sản phẩm có thật, Sếp gửi link. Không tự tạo link.
 
+## Nguồn khuyến mãi
+- Website bachhoaxanh.com và fanpage facebook.com/sieuthibachhoaxanh (chi tiết trong `quy-trinh/hom-nay-dang-gi.md`).
+
 ## Điều cấm tuyệt đối
 - Không nói về đối thủ.
 - Không nói doanh số, doanh thu cửa hàng.
