@@ -100,6 +100,8 @@ function nutTheoTT(b) {
   if (["cho_duyet", "loi"].includes(b.trang_thai)) n.push(`<button class="chinh" data-ct="duyet">✅ Duyệt</button>`);
   if (["cho_duyet", "loi", "nhap"].includes(b.trang_thai) && (b.slides || []).length) n.push(`<button data-ct="yeu-cau-sua">✏️ Nhờ Claude sửa</button>`);
   if (["loi", "da_duyet"].includes(b.trang_thai)) n.push(`<button data-ct="len-lich">⏰ Lên lịch lại</button>`);
+  if (["dang_len_lich", "dang_viet", "da_duyet"].includes(b.trang_thai)) n.push(`<button class="do" data-ct="dung">⛔ Dừng</button>`);
+  if (["da_len_lich", "loi"].includes(b.trang_thai)) n.push(`<button class="do" data-ct="huy-lich">🗑 Huỷ lịch hẹn</button>`);
   if (["da_len_lich", "da_duyet", "loi"].includes(b.trang_thai)) n.push(`<button data-ct="da-dang">📢 Đã đăng</button>`);
   if (!["dang_viet", "dang_len_lich"].includes(b.trang_thai)) n.push(`<button data-ct="sua">Sửa tay</button>`);
   if (b.trang_thai === "cho_duyet") n.push(`<button class="do" data-ct="tu-choi">Từ chối</button>`);
@@ -208,6 +210,7 @@ async function hanhDong(viec, el) {
     if (viec === "gui-sua") { const y = $("#yeuCauSua").value.trim(); if (!y) return bao("Sếp ghi điều cần sửa nhé."); const r = await api(`/api/bai/${b.so}/sua`, "POST", { yeu_cau: y }); bao(r.tin); return taiLai(); }
     if (viec === "xoa") { if (!confirm(`Xoá bài #${b.so}?`)) return; await api(`/api/bai/${b.so}`, "DELETE"); S.moSo = null; dongChiTiet(); return taiLai(); }
     if (viec === "tao-anh") { el.disabled = true; el.textContent = "Đang tạo ảnh…"; const slides = await taoAnhSlide(b); await api(`/api/bai/${b.so}`, "PUT", { slides }); bao("Đã tạo " + slides.length + " ảnh slide"); return taiLai(); }
+    if (viec === "huy-lich" && !confirm(`Gỡ lịch hẹn của bài #${b.so} trên TikTok và Facebook?`)) return;
     if (viec === "da-dang") { const r = await api(`/api/bai/${b.so}/da-dang`, "POST", {}); bao("Đã ghi nhận bài đã đăng"); return taiLai(); }
     const r = await api(`/api/bai/${b.so}/${viec}`, "POST", {}); bao(r.tin || "Xong"); return taiLai();
   } catch (e) { bao("Lỗi: " + e.message); }

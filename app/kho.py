@@ -17,6 +17,7 @@ TRANG_THAI = {
     "cho_duyet": "Chờ duyệt",
     "da_duyet": "Đã duyệt",
     "dang_len_lich": "Đang lên lịch",
+    "dang_huy_lich": "Đang huỷ lịch",
     "da_len_lich": "Đã hẹn giờ",
     "da_dang": "Đã đăng",
     "tu_choi": "Từ chối",

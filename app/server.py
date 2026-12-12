@@ -47,6 +47,11 @@ def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
         kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
         tb_telegram(("⏰ Bài #%s đã hẹn giờ %s %s. %s" if ok else "⚠️ Bài #%s lên lịch chưa được (%s %s). %s")
                     % (so, bai.get("ngay"), bai.get("gio"), kq or ghi_chu[:400]))
+    elif loai == "huy_lich":
+        bai = kho.doc_bai(so) or {}
+        kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
+        tb_telegram(("🗑 Bài #%s đã huỷ lịch, quay về Chờ duyệt. %s" if ok else "⚠️ Bài #%s huỷ lịch chưa xong. %s")
+                    % (so, kq or ghi_chu[:400]))
     elif loai == "lich_tuan":
         tb_telegram(("📅 " if ok else "⚠️ ") + ghi_chu[:1500])
 
@@ -218,6 +223,12 @@ class XuLy(BaseHTTPRequestHandler):
         if viec == "sua":
             claude_chay.them_viec("sua", so, yeu_cau=than.get("yeu_cau", ""))
             return self._tra(200, {"tin": "Em đang sửa bài theo ý Sếp."})
+        if viec == "dung":
+            return self._tra(200, {"tin": claude_chay.dung(so)})
+        if viec == "huy-lich":
+            claude_chay.dung(so)
+            claude_chay.them_viec("huy_lich", so)
+            return self._tra(200, {"tin": "Em đang gỡ lịch hẹn của bài trên TikTok/Facebook."})
         if viec == "len-lich":
             claude_chay.them_viec("len_lich", so)
             return self._tra(200, {"tin": "Em đang đưa bài lên lịch hẹn giờ."})

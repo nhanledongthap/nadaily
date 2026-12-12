@@ -32,3 +32,10 @@ Khi Sếp bấm **Duyệt** trong ứng dụng hoặc trên Telegram, ứng dụ
 3. **Facebook:** vào facebook.com/nhanle.mt, tạo bài Ảnh, tải ảnh, dán caption Facebook. Nếu có tuỳ chọn Lên lịch (chế độ chuyên nghiệp) thì hẹn đúng giờ. Nếu không có tuỳ chọn Lên lịch: **đóng bài, không đăng**, ghi `can_sep_dang` (ứng dụng sẽ nhắc Sếp qua Telegram lúc tới giờ).
 4. Ghi kết quả vào file bài: `len_lich` cho từng trang và `trang_thai` (`da_len_lich` hoặc `loi`).
 5. Ảnh chưa có (slide không có trường `anh`) → không lên lịch, ghi `loi: chưa có ảnh slide, Sếp bấm Tạo ảnh slide`.
+
+## Huỷ lịch (khi Sếp bấm "Huỷ lịch")
+1. Dùng Chrome của Sếp (tab mới, xong đóng tab), như phần trên.
+2. TikTok Studio > Bài đăng: tìm bài **đã lên lịch** có giờ hẹn và caption khớp file bài → Xoá.
+3. Facebook: trang cá nhân > Quản lý bài viết / Bài viết đã lên lịch: tìm bài khớp giờ hẹn và caption → Xoá.
+4. Chỉ xoá đúng bài hẹn giờ đó. Không xoá bài đã đăng, không đụng bài khác. Không thấy thì ghi `khong_thay`.
+5. Ghi `len_lich` từng trang (`da_huy` / `khong_thay` / `loi: ...`), `trang_thai` = `cho_duyet` nếu không còn lịch, ngược lại `loi`.

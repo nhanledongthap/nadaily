@@ -22,6 +22,8 @@ HUONG_DAN = """Na Daily nghe lệnh ạ. Sếp tag @{ten} rồi gõ:
 • duyệt 12 : duyệt bài 12 (em tự hẹn giờ đăng)
 • sửa 12 đổi câu mở đầu vui hơn : em viết lại theo ý Sếp
 • từ chối 12
+• dừng 12 : dừng ngay việc đang làm với bài 12 (vd lỡ bấm duyệt)
+• huỷ lịch 12 : gỡ bài 12 đã hẹn giờ trên TikTok/Facebook
 • đã đăng 12 : đánh dấu đã đăng
 • lịch tuần sau : em lập lịch 14 bài tuần tới
 🖼 Ảnh và chữ slide (không cần mở máy):
@@ -209,8 +211,11 @@ class BotNaDaily(object):
             hang.append([{"text": "✅ Duyệt", "callback_data": "duyet:%d" % so},
                          {"text": "✏️ Sửa", "callback_data": "sua:%d" % so},
                          {"text": "❌ Từ chối", "callback_data": "tuchoi:%d" % so}])
+        if bai.get("trang_thai") in ("da_duyet", "dang_len_lich", "dang_viet"):
+            hang.append([{"text": "⛔ Dừng", "callback_data": "dung:%d" % so}])
         if bai.get("trang_thai") in ("da_len_lich", "da_duyet"):
-            hang.append([{"text": "📢 Đã đăng", "callback_data": "dadang:%d" % so}])
+            hang.append([{"text": "📢 Đã đăng", "callback_data": "dadang:%d" % so},
+                         {"text": "🗑 Huỷ lịch", "callback_data": "huylich:%d" % so}])
         return {"inline_keyboard": hang} if hang else None
 
     @staticmethod
@@ -376,6 +381,12 @@ class BotNaDaily(object):
                 return None
             claude_chay.them_viec("sua", so, yeu_cau=y)
             return self.gui(chat_id, "Dạ, em đang sửa bài #%d." % so, tra_loi=msg_id)
+        if k.startswith("dung"):
+            return self.gui(chat_id, claude_chay.dung(so), tra_loi=msg_id)
+        if k.startswith("huy lich") or k.startswith("huylich"):
+            claude_chay.dung(so)
+            claude_chay.them_viec("huy_lich", so)
+            return self.gui(chat_id, "Dạ, em đang gỡ lịch hẹn bài #%d trên TikTok/Facebook." % so, tra_loi=msg_id)
         if k.startswith("tu choi") or k.startswith("tuchoi"):
             kho.doi_trang_thai(so, "tu_choi", "Sếp từ chối qua Telegram")
             return self.gui(chat_id, "Đã từ chối bài #%d." % so, tra_loi=msg_id)
@@ -401,6 +412,18 @@ class BotNaDaily(object):
         elif viec == "tuchoi":
             kho.doi_trang_thai(so, "tu_choi", "Sếp từ chối qua Telegram")
             self.gui(chat_id, "Đã từ chối bài #%d." % so)
+        elif viec == "dung":
+            self.gui(chat_id, claude_chay.dung(so))
+        elif viec == "huylich":
+            self.gui(chat_id, "Gỡ lịch hẹn bài #%d trên TikTok/Facebook?" % so, nut={"inline_keyboard": [[
+                {"text": "🗑 Đúng, huỷ lịch", "callback_data": "huylichok:%d" % so},
+                {"text": "Thôi", "callback_data": "thoi:%d" % so}]]})
+        elif viec == "huylichok":
+            claude_chay.dung(so)
+            claude_chay.them_viec("huy_lich", so)
+            self.gui(chat_id, "Dạ, em đang gỡ lịch hẹn bài #%d." % so)
+        elif viec == "thoi":
+            self.gui(chat_id, "Dạ, giữ nguyên lịch bài #%d." % so)
         elif viec == "dadang":
             kho.doi_trang_thai(so, "da_dang", "Sếp báo đã đăng")
             self.gui(chat_id, "Đã ghi nhận bài #%d đã đăng." % so)

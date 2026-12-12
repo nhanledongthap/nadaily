@@ -4,6 +4,7 @@ Mỗi lúc chỉ chạy 1 việc để không ghi chồng file.
 """
 import json
 import shutil
+import signal
 import os
 import queue
 import shlex
@@ -14,6 +15,8 @@ import kho
 
 _hang_doi = queue.Queue()
 _dang_chay = {"viec": None}
+_tien_trinh = {"p": None}
+_da_dung = set()  # bài Sếp vừa bấm Dừng khi đang chạy
 _nghe = []  # hàm gọi lại khi xong việc: f(loai, so, thanh_cong, ghi_chu)
 
 TOOLS_VIET = "Read,Write,Edit,Glob,Grep,WebFetch,mcp__playwright"
@@ -72,10 +75,64 @@ def _chay_claude(prompt, tools, dung_trinh_duyet=False, gioi_han_giay=1200, an_c
     thu_muc_cau_hinh = ch.get("claude_config_dir")
     if thu_muc_cau_hinh:
         moi_truong["CLAUDE_CONFIG_DIR"] = os.path.expanduser(thu_muc_cau_hinh)
-    kq = subprocess.run(lenh, cwd=kho.GOC, capture_output=True, text=True, timeout=gioi_han_giay, env=moi_truong)
+    # Popen + nhóm tiến trình riêng để nút "Dừng" tắt được cả Claude lẫn trình duyệt nó mở
+    p = subprocess.Popen(lenh, cwd=kho.GOC, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         env=moi_truong, start_new_session=True)
+    _tien_trinh["p"] = p
+    try:
+        out, err = p.communicate(timeout=gioi_han_giay)
+    except subprocess.TimeoutExpired:
+        _tat(p)
+        out, err = p.communicate()
+        err = (err or "") + "\nQuá thời gian %ds" % gioi_han_giay
+    finally:
+        _tien_trinh["p"] = None
     kho.ghi_nhat_ky("claude.log", "LỆNH: %s\nKẾT QUẢ (%s):\n%s\n%s" % (
-        prompt[:300], kq.returncode, kq.stdout[-4000:], kq.stderr[-2000:]))
-    return kq.returncode == 0, (kq.stdout or kq.stderr).strip()
+        prompt[:300], p.returncode, (out or "")[-4000:], (err or "")[-2000:]))
+    return p.returncode == 0, (out or err or "").strip()
+
+
+def _tat(p):
+    try:
+        os.killpg(os.getpgid(p.pid), signal.SIGTERM)
+    except Exception:  # noqa: BLE001
+        try:
+            p.terminate()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def dung(so):
+    """Sếp bấm Dừng: bỏ các việc đang chờ của bài, tắt việc đang chạy. Trả về câu báo."""
+    con_lai, bo = [], 0
+    while True:
+        try:
+            v = _hang_doi.get_nowait()
+        except queue.Empty:
+            break
+        if v[1] == so:
+            bo += 1
+        else:
+            con_lai.append(v)
+    for v in con_lai:
+        _hang_doi.put(v)
+    dang = _dang_chay["viec"]
+    dang_chay_bai_nay = bool(dang and dang.get("so") == so)
+    if dang_chay_bai_nay:
+        _da_dung.add(so)
+        p = _tien_trinh.get("p")
+        if p:
+            _tat(p)
+    if not dang_chay_bai_nay and not bo:
+        bai = kho.doc_bai(so)
+        if bai and bai.get("trang_thai") in ("da_duyet", "dang_len_lich", "dang_viet"):
+            kho.doi_trang_thai(so, "cho_duyet", "Sếp dừng")
+            return "⛔ Đã dừng bài #%d, bài quay về Chờ duyệt." % so
+        return "Bài #%d không có việc nào đang chạy." % so
+    kho.doi_trang_thai(so, "cho_duyet", "Sếp dừng")
+    them = (" Nếu lúc dừng em đã hẹn giờ xong 1 trang, Sếp bấm \"Huỷ lịch\" để em gỡ."
+            if dang and dang.get("loai") == "len_lich" else "")
+    return "⛔ Đã dừng bài #%d, bài quay về Chờ duyệt.%s" % (so, them)
 
 
 def _mo_ta_bai(bai):
@@ -124,7 +181,20 @@ def them_viec(loai, so=None, **tham_so):
             kho.doi_trang_thai(so, "dang_viet", "Giao Claude viết" if loai == "viet" else "Giao Claude sửa: " + tham_so.get("yeu_cau", ""))
         elif loai == "len_lich":
             kho.doi_trang_thai(so, "dang_len_lich", "Giao Claude lên lịch")
+        elif loai == "huy_lich":
+            kho.doi_trang_thai(so, "dang_huy_lich", "Giao Claude huỷ lịch")
     _hang_doi.put((loai, so, tham_so))
+
+
+def prompt_huy_lich(bai):
+    duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
+    return ("Đọc CLAUDE.md và quy-trinh/dang-di.md (phần 'Huỷ lịch'). Sếp yêu cầu HUỶ LỊCH %s đã hẹn giờ %s %s "
+            "trên các trang %s. Dùng trình duyệt Playwright (Chrome của Sếp; mở tab mới, xong đóng tab đó). "
+            "Tìm đúng bài đã lên lịch (khớp giờ hẹn và caption trong file %s), xoá bài đã lên lịch đó. "
+            "Chỉ xoá bài hẹn giờ khớp bài này, không đụng bài khác, không xoá bài đã đăng. "
+            "Xong cập nhật file JSON: len_lich = {\"tiktok\": \"da_huy\" hoặc \"khong_thay\" hoặc \"loi: lý do\", "
+            "\"facebook\": ...}; trang_thai = \"cho_duyet\" nếu không còn lịch nào, ngược lại \"loi\". Trả lời ngắn từng trang."
+            % (_mo_ta_bai(bai), bai.get("ngay"), bai.get("gio"), ", ".join(bai.get("trang", [])), duong))
 
 
 def _xu_ly(loai, so, tham_so):
@@ -147,13 +217,27 @@ def _xu_ly(loai, so, tham_so):
         return False, "Không thấy bài %s" % so
     if loai in ("viet", "sua"):
         ok, ghi_chu = _chay_claude(prompt_viet(bai, tham_so.get("yeu_cau")), TOOLS_VIET, dung_trinh_duyet=True, an_cua_so=True)
+        if so in _da_dung:
+            _da_dung.discard(so)
+            return False, "Đã dừng theo lệnh Sếp."
         bai = kho.doc_bai(so)
         if bai and bai.get("trang_thai") != "cho_duyet":
             kho.doi_trang_thai(so, "loi", "Claude chưa viết xong: " + ghi_chu[:300])
             return False, ghi_chu
         return ok, ghi_chu
+    if loai == "huy_lich":
+        ok, ghi_chu = _chay_claude(prompt_huy_lich(bai), TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=1200)
+        bai = kho.doc_bai(so)
+        if bai and bai.get("trang_thai") == "dang_huy_lich":
+            kho.doi_trang_thai(so, "loi", "Huỷ lịch chưa xong: " + ghi_chu[:300])
+            return False, ghi_chu
+        return bool(bai) and bai.get("trang_thai") == "cho_duyet", ghi_chu
     if loai == "len_lich":
         ok, ghi_chu = _chay_claude(prompt_len_lich(bai), TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=1800)
+        if so in _da_dung:
+            _da_dung.discard(so)
+            kho.doi_trang_thai(so, "cho_duyet", "Đã dừng lên lịch theo lệnh Sếp")
+            return False, "Đã dừng theo lệnh Sếp."
         bai = kho.doc_bai(so)
         if bai and bai.get("trang_thai") == "dang_len_lich":
             kho.doi_trang_thai(so, "loi", "Lên lịch chưa xong: " + ghi_chu[:300])
