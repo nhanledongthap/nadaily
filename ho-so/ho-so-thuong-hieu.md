@@ -1,0 +1,53 @@
+# Hồ sơ thương hiệu: Le Nhan - BHX
+
+_Lập ngày 12/12/2026 từ phỏng vấn Sếp và xem kênh. Sửa file này khi có gì thay đổi._
+
+## Người làm kênh
+- Lê Nhẫn, quản lý khu vực Bách Hoá Xanh tại An Giang, sống ở Cao Lãnh.
+- Lợi thế: người trong nghề, đi cửa hàng mỗi ngày, biết khuyến mãi sớm, biết hàng nào tươi, mẹo nào tiết kiệm thật.
+
+## Kênh
+| Kênh | Tài khoản | Ghi chú |
+|---|---|---|
+| TikTok | @lenhan.bachhoaxanh (Le Nhan - BHX) | Kênh chính, khoảng 2.266 follower. Gắn link TikTok Shop. |
+| Facebook | facebook.com/nhanle.mt (Nhẫn Lê) | Trang cá nhân, khoảng 259 người theo dõi, có bạn bè quen. |
+
+## Định dạng
+- **Ảnh slide** (bài ảnh nhiều tấm). Không quay mặt.
+- 1 bài = 4 đến 7 slide. Slide 1 là "móc câu", slide cuối là lời mời ghé cửa hàng hoặc bấm link.
+
+## Lịch đăng
+- **2 bài/ngày: 6h00 sáng và 14h00 chiều.**
+- Sáng 6h: người xem chuẩn bị đi chợ, hợp bài deal, mẹo đi chợ, món nấu hôm nay.
+- Chiều 14h: giờ nghỉ trưa lướt điện thoại, hợp bài review, hậu trường, quán ngon, bài bán hàng.
+
+## Giọng nói và xưng hô
+- Gọi người xem: **"anh chị"**, **"khách iu"**. Tự xưng: **"mình"**.
+- Giọng: thân thiện, gần gũi miền Tây, vui vẻ, nói như người quen chỉ chỗ mua rẻ. Không lên giọng quảng cáo.
+- Câu quen thuộc: "Ghé Bách Hoá Xanh nhé khách iu".
+- Hashtag gốc: `#bachhoaxanh #bhx #khuyenmai` + 2 đến 3 hashtag theo chủ đề (`#meodicho`, `#angiang`, `#longxuyen`, `#caolanh`...).
+
+## Khách hàng mục tiêu
+- Chị em nội trợ, mẹ bỉm, người đi làm ở An Giang, Đồng Tháp và miền Tây.
+- Quan tâm: giá rẻ, mua 1 tặng 1, hàng tươi, đi chợ nhanh, nấu gì hôm nay.
+
+## Câu khách hay hỏi (bổ sung dần)
+- Khuyến mãi này áp dụng tới ngày nào? Cửa hàng nào có?
+- Có giao hàng tận nhà không? Đặt qua app/web được không?
+- Hàng tươi có tươi thật không? Mua giờ nào tươi nhất?
+- Sếp bổ sung thêm câu khách hỏi thật vào đây: [CẦN SẾP BỔ SUNG]
+
+## Link tiếp thị liên kết
+- Nhóm hàng: **hoá phẩm Unilever, P&G; thực phẩm Masan**; nhu yếu phẩm mà Bách Hoá Xanh có bán.
+- Nền tảng: TikTok Shop (chính), Shopee, Lazada.
+- Bài bán hàng phải là sản phẩm có thật, Sếp gửi link. Không tự tạo link.
+
+## Điều cấm tuyệt đối
+- Không nói về đối thủ.
+- Không nói doanh số, doanh thu cửa hàng.
+
+## Bài đã chạy tốt (để học theo)
+- Bánh trung thu mua 1 tặng 1: khoảng 17,8K view.
+- "Mẹo mua hàng siêu tiết kiệm tại Bách Hoá Xanh": khoảng 5,5K view.
+- Snack mua 5 tặng 5: khoảng 4,4K view.
+- Nhận xét: bài có **mẹo hoặc góc nhìn riêng** ăn view hơn bài chỉ đăng lại poster.
