@@ -13,12 +13,14 @@
 5. `quy-tac/bo-loc-van-mau.md` và `quy-tac/kiem-chung.md`: bắt buộc chạy trước khi giao bài.
 
 ## 4 lệnh Sếp hay dùng
-| Sếp nhắn | Việc làm | Skill |
+Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đúng từng bước.
+
+| Sếp nhắn | Việc làm | Quy trình |
 |---|---|---|
-| "hôm nay đăng gì" (hoặc "bài sáng", "bài chiều") | Viết trọn bộ bài slide cho khung giờ tới | `.claude/skills/hom-nay-dang-gi` |
-| "lên lịch tuần" | Lập lịch 7 ngày mới (10 bài chia sẻ + 4 bài bán hàng) | `.claude/skills/len-lich-tuan` |
-| "đăng đi" | Mở Chrome, điền sẵn bài, Sếp tự bấm Đăng, rồi ghi sổ | `.claude/skills/dang-di` |
-| "báo cáo kênh" | Xem số liệu tuần qua, chỉ ra bài hiệu quả | `.claude/skills/bao-cao-kenh` |
+| "hôm nay đăng gì" (hoặc "bài sáng", "bài chiều") | Viết trọn bộ bài slide cho khung giờ tới | `quy-trinh/hom-nay-dang-gi.md` |
+| "lên lịch tuần" | Lập lịch 7 ngày mới (10 bài chia sẻ + 4 bài bán hàng) | `quy-trinh/len-lich-tuan.md` |
+| "đăng đi" | Mở Chrome, điền sẵn bài, Sếp tự bấm Đăng, rồi ghi sổ | `quy-trinh/dang-di.md` |
+| "báo cáo kênh" | Xem số liệu tuần qua, chỉ ra bài hiệu quả | `quy-trinh/bao-cao-kenh.md` |
 
 ## Luật cứng (không bao giờ vi phạm)
 - **Tuyệt đối không nhắc tên hay so sánh với đối thủ** (chợ khác, siêu thị khác, chuỗi khác, app khác).

@@ -17,4 +17,4 @@ Bộ trợ lý làm nội dung mỗi ngày cho kênh **Le Nhan - BHX** (TikTok @
 - `so-theo-doi.md`: sổ theo dõi chống trùng chủ đề.
 - `quy-tac/`: bộ lọc văn mẫu và bảng kiểm chứng.
 - `bai-viet/`: các bài đã viết.
-- `.claude/skills/`: 4 quy trình ứng với 4 lệnh.
+- `quy-trinh/`: 4 quy trình ứng với 4 lệnh.
