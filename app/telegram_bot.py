@@ -256,6 +256,11 @@ class BotNaDaily(object):
                                     allowed_updates=["message", "callback_query"])
                 for u in cap_nhat:
                     self.offset = u["update_id"] + 1
+                    _m = u.get("message") or (u.get("callback_query") or {}).get("message") or {}
+                    kho.ghi_nhat_ky("telegram.log", "nhận tin: chat=%s (%s) từ=%s: %s" % (
+                        (_m.get("chat") or {}).get("id"), (_m.get("chat") or {}).get("type"),
+                        ((u.get("message") or u.get("callback_query") or {}).get("from") or {}).get("id"),
+                        (_m.get("text") or "")[:60]))
                     try:
                         if "callback_query" in u:
                             self.lam_nut(u["callback_query"])
@@ -278,6 +283,7 @@ class BotNaDaily(object):
     def khoi_dong(self):
         toi = self.api("getMe")
         self.ten = toi.get("username", "")
+        kho.ghi_nhat_ky("telegram.log", "Kết nối @%s, nhóm cho phép: %s" % (self.ten, self.ch.get("nhom_cho_phep")))
         try:
             self.api("setMyCommands", commands=[
                 {"command": "homnay", "description": "Hôm nay đăng gì"},
