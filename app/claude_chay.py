@@ -41,6 +41,8 @@ def _mcp_config(an_cua_so=False):
     if dung_chrome_sep:
         args = ["-y", "@playwright/mcp@latest", "--extension"]
         token = (ch.get("playwright_token") or "").strip()
+        if "=" in token:  # Sếp dán cả dòng PLAYWRIGHT_MCP_EXTENSION_TOKEN=...
+            token = token.split("=", 1)[1].strip()
         if token and "DAN_" not in token:
             may_chu["env"] = {"PLAYWRIGHT_MCP_EXTENSION_TOKEN": token}
     else:
