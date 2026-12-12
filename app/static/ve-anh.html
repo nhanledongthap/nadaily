@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>DANG_VE</title></head>
+<body>
+<!-- Trang vẽ ngầm: ứng dụng mở trang này bằng Chrome chạy ẩn để tạo ảnh slide khi Sếp ra lệnh qua Telegram -->
+<script src="/static/ve-slide.js"></script>
+<script>
+(async () => {
+  try {
+    const so = +new URLSearchParams(location.search).get("so");
+    const b = await api(`/api/bai/${so}`);
+    const slides = await taoAnhSlide(b);
+    document.title = "XONG:" + slides.length;
+  } catch (e) { document.title = "LOI:" + e.message; }
+  document.body.textContent = document.title;
+})();
+</script>
+</body></html>

@@ -67,3 +67,14 @@ Bấm đúp **`cai-chay-tu-dong.command`** 1 lần. Na Daily chạy nền (giố
 | Telegram không trả lời | Kiểm tra `cau-hinh.json` (bat = true, token đúng), mở lại ứng dụng. Gõ có tag `@tên_bot` |
 | Claude viết mãi không xong | Xem file `du-lieu/nhat-ky/claude.log`. Kiểm tra `claude --version` trong Terminal |
 | Không mở được localhost:3000 | Cửa sổ Terminal của ứng dụng đã bị đóng: bấm đúp `chay-ung-dung.command` lại |
+
+## Làm việc qua Telegram khi không ngồi máy
+Máy Mac ở nhà chỉ cần bật và có mạng. Trong nhóm Na Daily:
+- **Gửi ảnh** kèm chú thích `15` → ảnh thành nền slide trống kế tiếp của bài 15 (`15 2` = slide 2). Gửi nhiều ảnh một lần cũng được.
+- `@NaDaily_bot ảnh 15` → các ảnh gửi sau lần lượt thành nền slide 1, 2, 3…
+- `@NaDaily_bot chữ 15 2 nội dung mới` → đổi chữ slide 2.
+- `@NaDaily_bot thêm slide 15 nội dung` / `@NaDaily_bot xoá slide 15 3`
+- `@NaDaily_bot tạo ảnh 15` → em làm ảnh slide và gửi Sếp xem trong nhóm.
+- `@NaDaily_bot duyệt 15` (hoặc nút ✅ Duyệt) → nếu chưa có ảnh, em tự tạo ảnh rồi hẹn giờ.
+- `@NaDaily_bot sửa 15 ...` → nhờ Claude viết lại theo ý Sếp.
+

@@ -12,6 +12,7 @@ import uuid
 
 import claude_chay
 import kho
+import ve_anh
 
 HUONG_DAN = """Na Daily nghe lệnh ạ. Sếp tag @{ten} rồi gõ:
 • hôm nay đăng gì : viết bài cho khung giờ tới
@@ -23,6 +24,12 @@ HUONG_DAN = """Na Daily nghe lệnh ạ. Sếp tag @{ten} rồi gõ:
 • từ chối 12
 • đã đăng 12 : đánh dấu đã đăng
 • lịch tuần sau : em lập lịch 14 bài tuần tới
+🖼 Ảnh và chữ slide (không cần mở máy):
+• gửi ảnh, chú thích "15" : gắn ảnh vào slide trống kế tiếp của bài 15 ("15 2" = slide 2)
+• ảnh 15 : các ảnh Sếp gửi sau đó lần lượt thành nền slide 1, 2, 3...
+• chữ 15 2 nội dung mới : đổi chữ slide 2
+• thêm slide 15 nội dung / xoá slide 15 3
+• tạo ảnh 15 : em làm ảnh slide và gửi Sếp xem
 • id : xem mã nhóm / mã người dùng (để cấu hình)"""
 
 
@@ -40,6 +47,8 @@ class BotNaDaily(object):
         self.offset = 0
         self.cho_sua = {}  # message_id của tin hỏi "sửa gì" -> số bài
         self.sua_gan_nhat = None  # (chat_id, số bài, thời điểm): tin kế tiếp của Sếp trong 10 phút là nội dung sửa
+        self.dang_nhan_anh = None  # (chat_id, số bài, slide kế tiếp hoặc None, thời điểm)
+        self.nhom_anh = {}  # media_group_id -> [số bài, slide kế tiếp hoặc None]
 
     # ---------- gọi API ----------
     def api(self, phuong_thuc, **tham_so):
@@ -87,6 +96,109 @@ class BotNaDaily(object):
                 self.gui(chat_id, chu, nut)
             except Exception as e:  # noqa: BLE001
                 kho.ghi_nhat_ky("telegram.log", "gửi lỗi: %s" % e)
+
+    def gui_album(self, chat_id, ds_anh, chu_thich=""):
+        ranh_gioi = uuid.uuid4().hex
+        media, than = [], b""
+        for i, duong in enumerate(ds_anh[:10]):
+            media.append({"type": "photo", "media": "attach://a%d" % i})
+            with open(duong, "rb") as f:
+                than += ("--%s\r\nContent-Disposition: form-data; name=\"a%d\"; filename=\"%s\"\r\nContent-Type: image/png\r\n\r\n"
+                         % (ranh_gioi, i, os.path.basename(duong))).encode("utf-8") + f.read() + b"\r\n"
+        if chu_thich and media:
+            media[0]["caption"] = chu_thich[:1000]
+        dau = ("--%s\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n%s\r\n"
+               "--%s\r\nContent-Disposition: form-data; name=\"media\"\r\n\r\n%s\r\n"
+               % (ranh_gioi, chat_id, ranh_gioi, json.dumps(media))).encode("utf-8")
+        than = dau + than + ("--%s--\r\n" % ranh_gioi).encode("utf-8")
+        req = urllib.request.Request("https://api.telegram.org/bot%s/sendMediaGroup" % self.token, data=than,
+                                     headers={"Content-Type": "multipart/form-data; boundary=" + ranh_gioi})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return json.loads(r.read().decode("utf-8"))
+
+    def tai_file(self, file_id):
+        f = self.api("getFile", file_id=file_id)
+        url = "https://api.telegram.org/file/bot%s/%s" % (self.token, f["file_path"])
+        with urllib.request.urlopen(url, timeout=120) as r:
+            return r.read(), os.path.splitext(f["file_path"])[1].lstrip(".").lower() or "jpg"
+
+    # ---------- ảnh và chữ slide qua Telegram ----------
+    @staticmethod
+    def gan_anh(so, vi_tri, du_lieu, duoi):
+        """Gắn ảnh làm nền slide. vi_tri None: slide đầu tiên chưa có nền, hết thì thêm slide mới."""
+        bai = kho.doc_bai(so)
+        slides = bai.setdefault("slides", [])
+        if vi_tri is None:
+            trong = [i for i, sl in enumerate(slides) if not sl.get("anh_nen")]
+            vi_tri = trong[0] + 1 if trong else len(slides) + 1
+        while len(slides) < vi_tri:
+            slides.append({"chu": "", "goi_y_anh": ""})
+        thu_muc = os.path.join(kho.THU_MUC_ANH, str(so))
+        os.makedirs(thu_muc, exist_ok=True)
+        ten = "nen-%d-%d.%s" % (vi_tri, int(time.time() * 1000), re.sub(r"[^a-z0-9]", "", duoi) or "jpg")
+        with open(os.path.join(thu_muc, ten), "wb") as f:
+            f.write(du_lieu)
+        sl = slides[vi_tri - 1]
+        sl["anh_nen"] = "du-lieu/anh/%d/%s" % (so, ten)
+        sl.pop("anh", None)
+        doi_lai_cho_duyet(bai)
+        kho.luu_bai(bai, "Sếp gửi ảnh nền slide %d qua Telegram" % vi_tri)
+        return vi_tri, len(slides)
+
+    def nhan_anh(self, m):
+        chat_id = m["chat"]["id"]
+        chu = re.sub(r"@\w+", "", m.get("caption") or "")
+        so_trong_chu = [int(x) for x in re.findall(r"\d+", chu)]
+        mg = m.get("media_group_id")
+        tra_loi = m.get("reply_to_message") or {}
+        so = vi_tri = None
+        if so_trong_chu:
+            so = so_trong_chu[0]
+            vi_tri = so_trong_chu[1] if len(so_trong_chu) > 1 else None
+        elif mg and mg in self.nhom_anh:
+            so, vi_tri = self.nhom_anh[mg]
+        elif re.search(r"#(\d+)", tra_loi.get("text") or tra_loi.get("caption") or ""):
+            so = int(re.search(r"#(\d+)", tra_loi.get("text") or tra_loi.get("caption") or "").group(1))
+        elif self.dang_nhan_anh and self.dang_nhan_anh[0] == chat_id and time.time() - self.dang_nhan_anh[3] < 1800:
+            so, vi_tri = self.dang_nhan_anh[1], self.dang_nhan_anh[2]
+        if so is None:
+            if not mg or mg not in self.nhom_anh:
+                if mg:
+                    self.nhom_anh[mg] = (None, None)
+                self.gui(chat_id, "Ảnh này cho bài số mấy ạ? Sếp gửi lại kèm chú thích số bài, ví dụ \"15\" "
+                                  "(hoặc \"15 2\" cho slide 2). Hoặc gõ \"@%s ảnh 15\" rồi gửi ảnh." % self.ten,
+                         tra_loi=m["message_id"])
+            return
+        if kho.doc_bai(so) is None:
+            return self.gui(chat_id, "Không có bài #%d." % so, tra_loi=m["message_id"])
+        if m.get("photo"):
+            file_id = m["photo"][-1]["file_id"]
+        else:
+            file_id = m["document"]["file_id"]
+        du_lieu, duoi = self.tai_file(file_id)
+        da_hen = kho.doc_bai(so).get("trang_thai") == "da_len_lich"
+        dung, tong = self.gan_anh(so, vi_tri, du_lieu, duoi)
+        if da_hen:
+            self.gui(chat_id, "Lưu ý: bài #%d đã hẹn giờ rồi. Đổi ảnh xong Sếp phải duyệt lại, và xoá lịch cũ trong TikTok Studio / Facebook để không đăng 2 lần." % so)
+        ke = dung + 1 if vi_tri is not None else None
+        if mg:
+            self.nhom_anh[mg] = (so, ke)
+        if self.dang_nhan_anh and self.dang_nhan_anh[1] == so and not so_trong_chu:
+            self.dang_nhan_anh = (chat_id, so, dung + 1, time.time())
+        self.gui(chat_id, "🖼 Đã gắn ảnh vào slide %d/%d bài #%d. Gửi xong ảnh thì gõ \"@%s tạo ảnh %d\"."
+                 % (dung, tong, so, self.ten, so), tra_loi=m["message_id"])
+
+    def tao_anh_va_gui(self, chat_id, so):
+        ok, kq = ve_anh.tao_anh(so)
+        if not ok:
+            return self.gui(chat_id, "⚠️ " + kq)
+        bai = kho.doc_bai(so)
+        ds = [os.path.join(kho.GOC, sl["anh"]) for sl in bai["slides"] if sl.get("anh")]
+        try:
+            self.gui_album(chat_id, ds, "Ảnh slide bài #%d (%d ảnh)" % (so, len(ds)))
+        except Exception as e:  # noqa: BLE001
+            kho.ghi_nhat_ky("telegram.log", "gửi album lỗi: %s" % e)
+        self.gui(chat_id, self.tom_tat(bai, False), self.nut_bai(bai))
 
     # ---------- hiển thị ----------
     @staticmethod
@@ -211,6 +323,46 @@ class BotNaDaily(object):
         bai = kho.doc_bai(so)
         if bai is None:
             return self.gui(chat_id, "Không có bài #%d." % so)
+        if k.startswith("tao anh"):
+            threading.Thread(target=self.tao_anh_va_gui, args=(chat_id, so), daemon=True).start()
+            return self.gui(chat_id, "Dạ, em đang tạo ảnh slide bài #%d, khoảng 1 phút." % so, tra_loi=msg_id)
+        if k.startswith("them slide"):
+            noi_dung = re.sub(r"^\S+\s+\S+\s*\d+\s*", "", chu).strip()
+            bai.setdefault("slides", []).append({"chu": noi_dung, "goi_y_anh": ""})
+            doi_lai_cho_duyet(bai)
+            kho.luu_bai(bai, "Sếp thêm slide qua Telegram")
+            return self.gui(chat_id, "Đã thêm slide %d cho bài #%d." % (len(bai["slides"]), so), tra_loi=msg_id)
+        if k.startswith("xoa slide"):
+            sos = [int(x) for x in re.findall(r"\d+", k)]
+            if len(sos) < 2 or not 1 <= sos[1] <= len(bai.get("slides", [])):
+                return self.gui(chat_id, "Sếp gõ: xoá slide <số bài> <số slide>, ví dụ: xoá slide 15 3", tra_loi=msg_id)
+            bai["slides"].pop(sos[1] - 1)
+            for sl in bai["slides"]:
+                sl.pop("anh", None)
+            doi_lai_cho_duyet(bai)
+            kho.luu_bai(bai, "Sếp xoá slide %d qua Telegram" % sos[1])
+            return self.gui(chat_id, "Đã xoá slide %d bài #%d. Gõ \"tạo ảnh %d\" để làm lại ảnh." % (sos[1], so, so), tra_loi=msg_id)
+        if k.startswith("anh"):
+            sos = [int(x) for x in re.findall(r"\d+", k)]
+            bat_dau = sos[1] if len(sos) > 1 else 1
+            self.dang_nhan_anh = (chat_id, so, bat_dau, time.time())
+            return self.gui(chat_id, "Dạ, Sếp gửi ảnh vào nhóm. Ảnh đầu tiên làm nền slide %d bài #%d, các ảnh sau lần lượt slide kế tiếp."
+                            % (bat_dau, so), tra_loi=msg_id)
+        if k.startswith("chu"):
+            mm = re.match(r"^\S+\s+(\d+)\s+(\d+)\s+(.+)$", chu, re.S)
+            if not mm:
+                return self.gui(chat_id, "Sếp gõ: chữ <số bài> <số slide> <nội dung>, ví dụ: chữ 15 2 Mua 5 tặng 5", tra_loi=msg_id)
+            i = int(mm.group(2))
+            slides = bai.setdefault("slides", [])
+            if not 1 <= i <= len(slides) + 1:
+                return self.gui(chat_id, "Bài #%d chỉ có %d slide." % (so, len(slides)), tra_loi=msg_id)
+            if i == len(slides) + 1:
+                slides.append({"chu": "", "goi_y_anh": ""})
+            slides[i - 1]["chu"] = mm.group(3).strip()
+            slides[i - 1].pop("anh", None)
+            doi_lai_cho_duyet(bai)
+            kho.luu_bai(bai, "Sếp sửa chữ slide %d qua Telegram" % i)
+            return self.gui(chat_id, "Đã đổi chữ slide %d bài #%d. Gõ \"tạo ảnh %d\" để làm lại ảnh." % (i, so, so), tra_loi=msg_id)
         if k.startswith("bai"):
             return self.gui_bai(chat_id, bai)
         if k.startswith("duyet"):
@@ -270,6 +422,10 @@ class BotNaDaily(object):
                             self.lam_nut(u["callback_query"])
                             continue
                         m = u.get("message") or {}
+                        la_anh = m.get("photo") or str((m.get("document") or {}).get("mime_type", "")).startswith("image/")
+                        if la_anh and self.duoc_phep(m["chat"]["id"], (m.get("from") or {}).get("id")):
+                            self.nhan_anh(m)
+                            continue
                         chu = m.get("text") or ""
                         if not chu:
                             continue
@@ -320,10 +476,13 @@ def duyet_bai(so):
     bai = kho.doi_trang_thai(so, "da_duyet", "Sếp duyệt")
     if bai is None:
         return "Không có bài #%d." % so
-    thieu_anh = not bai.get("slides") or any(not sl.get("anh") for sl in bai.get("slides", []))
+    if not bai.get("slides"):
+        return "✅ Đã duyệt bài #%d, nhưng bài chưa có slide nào nên em chưa hẹn giờ được." % so
+    thieu_anh = any(not sl.get("anh") for sl in bai.get("slides", []))
     if thieu_anh:
-        return ("✅ Đã duyệt bài #%d. Bài chưa có đủ ảnh slide nên em chưa hẹn giờ được: Sếp mở ứng dụng, "
-                "bấm \"Tạo ảnh slide\" rồi bấm \"Lên lịch lại\"." % so)
+        threading.Thread(target=_tao_anh_roi_len_lich, args=(so,), daemon=True).start()
+        return "✅ Đã duyệt bài #%d. Bài chưa có ảnh slide, em tạo ảnh trước rồi hẹn giờ %s %s." % (
+            so, bai.get("ngay"), bai.get("gio"))
     if kho.cau_hinh().get("tu_dong_len_lich", True):
         claude_chay.them_viec("len_lich", so)
         return "✅ Đã duyệt bài #%d. Em đang đưa lên lịch hẹn giờ %s %s." % (so, bai.get("ngay"), bai.get("gio"))
@@ -337,3 +496,22 @@ def khoi_dong():
         return None
     BOT = BotNaDaily()
     return BOT.khoi_dong()
+
+
+def doi_lai_cho_duyet(bai):
+    """Sửa bài đã duyệt thì phải duyệt lại (giống khi sửa trên ứng dụng)."""
+    if bai.get("trang_thai") in ("da_duyet", "da_len_lich", "loi"):
+        bai["trang_thai"] = "cho_duyet"
+
+
+def _tao_anh_roi_len_lich(so):
+    ok, kq = ve_anh.tao_anh(so)
+    if not ok:
+        kho.doi_trang_thai(so, "loi", "Tạo ảnh lỗi: %s" % kq)
+        if BOT:
+            BOT.thong_bao("⚠️ Bài #%d: %s" % (so, kq))
+        return
+    if kho.cau_hinh().get("tu_dong_len_lich", True):
+        claude_chay.them_viec("len_lich", so)
+        if BOT:
+            BOT.thong_bao("🖼 Đã tạo %d ảnh cho bài #%d, em đang hẹn giờ." % (kq, so))
