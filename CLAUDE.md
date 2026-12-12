@@ -1,6 +1,6 @@
 # Na Daily: trợ lý làm nội dung mỗi ngày
 
-> Quản lý: dự án thuộc **Phòng MKT – Truyền thông**, dưới **Trợ lý Na House** (Sếp giao 12/12/2026). Hồ sơ phòng: `../phong-ban/mkt-truyen-thong.md`. Luật trong file này vẫn là luật gốc của kênh.
+> Quản lý: dự án thuộc **Phòng MKT – Truyền thông**, dưới **Trợ lý Na House** (Sếp giao 12/12/2026). Hồ sơ phòng: `~/Desktop/AI/phong-ban/mkt-truyen-thong.md`. Luật trong file này vẫn là luật gốc của kênh.
 
 Đây là bộ trợ lý giúp Sếp (Lê Nhẫn, quản lý khu vực Bách Hoá Xanh An Giang) ra bài đều mỗi ngày trên TikTok và Facebook.
 
@@ -32,6 +32,7 @@ Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đ�
 - Bài viết lưu ở `du-lieu/bai/<số>.json` (cấu trúc trong `quy-trinh/hom-nay-dang-gi.md`). Thư mục `bai-viet/` cũ không dùng nữa.
 
 ## Ứng dụng Na Daily (`app/`)
+- Thư mục thật: `~/na-daily` (ngoài Desktop để chạy nền được, giống Na Work `~/bao-cao-bot`); `~/Desktop/AI/Na Daily` là lối tắt trỏ tới đó. Chuyển bằng `chuyen-ra-ngoai-desktop.command`.
 - Chạy trên máy Sếp: tự chạy nền bằng launchd `com.lenhandt.nadaily` (cài bằng `cai-chay-tu-dong.command`, gỡ bằng `tat-chay-tu-dong.command`, log `~/Library/Logs/nadaily/`); hoặc mở tay bằng `chay-ung-dung.command`. Trang: http://localhost:3000. Hướng dẫn cài: `HUONG-DAN-CAI-DAT.md`.
 - Trạng thái bài: Nháp → Đang viết → Chờ duyệt → Đã duyệt → Đang lên lịch → Đã hẹn giờ → Đã đăng (hoặc Từ chối / Lỗi).
 - Ứng dụng giao việc cho Claude bằng `claude -p`, mỗi lần 1 việc. Khi được giao, làm đúng file bài được chỉ định và đặt `trang_thai` như quy trình yêu cầu.

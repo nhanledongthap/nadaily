@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Bấm đúp 1 lần: Na Daily tự chạy nền mỗi khi mở máy (launchd, giống Na Work).
 # Không cần mở cửa sổ Terminal nữa. Gỡ: bấm đúp tat-chay-tu-dong.command
-THU_MUC="$(cd "$(dirname "$0")" && pwd)"
+THU_MUC="$(cd "$(dirname "$0")" && pwd -P)"
 NHAN="com.lenhandt.nadaily"
 PLIST="$HOME/Library/LaunchAgents/$NHAN.plist"
 NHAT_KY="$HOME/Library/Logs/nadaily"
