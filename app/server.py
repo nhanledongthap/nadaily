@@ -22,7 +22,7 @@ import telegram_bot  # noqa: E402
 
 TINH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 TRUONG_SUA = ["tieu_de", "chu_de", "so_chu_de", "loai", "ngay", "khung", "gio", "trang", "moc_cau", "slides",
-              "caption_tiktok", "caption_facebook", "hashtags", "links", "kiem_chung", "ghi_chu"]
+              "caption_tiktok", "caption_facebook", "hashtags", "links", "kiem_chung", "ghi_chu", "nhac_nen"]
 TEN_FILE = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 
 

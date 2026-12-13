@@ -33,6 +33,16 @@ Khi Sếp bấm **Duyệt** trong ứng dụng hoặc trên Telegram, ứng dụ
 4. Ghi kết quả vào file bài: `len_lich` cho từng trang và `trang_thai` (`da_len_lich` hoặc `loi`).
 5. Ảnh chưa có (slide không có trường `anh`) → không lên lịch, ghi `loi: chưa có ảnh slide, Sếp bấm Tạo ảnh slide`.
 
+## Nhạc nền (Sếp yêu cầu 13/12/2026)
+- **TikTok:** mọi bài ảnh đều gắn nhạc nền khi Lên lịch. Trong trình soạn bài của TikTok Studio, mở mục **Âm thanh / Thêm âm thanh**, chọn trong thư viện **Âm thanh thương mại** (Commercial Music Library, được phép dùng cho nội dung bán hàng, gắn link tiếp thị):
+  - **Không lời** (instrumental), tiết tấu vui, sáng, hợp đi chợ / deal: pop nhẹ, lo-fi, acoustic, ukulele, upbeat. Tránh nhạc buồn, nhạc có lời, nhạc trend có bản quyền.
+  - Bài có link tiếp thị / TikTok Shop: **bắt buộc** chỉ dùng Âm thanh thương mại.
+  - Trường `nhac_nen` trong file bài có ghi thì ưu tiên tìm đúng bài/kiểu nhạc đó trong thư viện thương mại; không có trong thư viện thương mại thì chọn bài không lời gần giống, ghi chú lại.
+  - Âm lượng nhạc vừa phải (mặc định của TikTok là được). Đổi bài nhạc giữa các ngày để không lặp quá nhiều.
+  - Ghi tên nhạc đã gắn vào `nhac_da_chon` = {"tiktok": "Tên bài – tác giả"}.
+  - Không tìm được mục nhạc hoặc lỗi: vẫn Lên lịch bài, ghi `nhac_da_chon.tiktok` = "chưa gắn được: lý do".
+- **Facebook (trang cá nhân, bản web):** bài ảnh không có chức năng gắn nhạc trên web. Không gắn, ghi `nhac_da_chon.facebook` = "web không hỗ trợ".
+
 ## Huỷ lịch (khi Sếp bấm "Huỷ lịch")
 1. Dùng Chrome của Sếp (tab mới, xong đóng tab), như phần trên.
 2. TikTok Studio > Bài đăng: tìm bài **đã lên lịch** có giờ hẹn và caption khớp file bài → Xoá.

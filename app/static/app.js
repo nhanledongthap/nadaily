@@ -191,6 +191,8 @@ function veChiTiet(b) {
         <label><span class="nhan-o">📘 Facebook</span>${o("caption_facebook", b.caption_facebook, true)}</label>
       </div>
       <label style="display:block;margin-top:8px"><span class="nhan-o">Hashtag (cách nhau bằng dấu cách)</span>${o("hashtags", (b.hashtags || []).join(" "))}</label>
+      <label style="display:block;margin-top:8px"><span class="nhan-o">🎶 Nhạc nền TikTok (để trống: em tự chọn nhạc thương mại không lời; hoặc gõ tên bài/kiểu nhạc Sếp muốn)</span>${o("nhac_nen", b.nhac_nen || "")}</label>
+      ${b.nhac_da_chon ? `<div class="chu-xem">🎶 Đã gắn: ${esc(Object.entries(b.nhac_da_chon).map(([k, v]) => k + ": " + v).join(" · "))}</div>` : ""}
     </div>
 
     <div class="muc"><h4>Link tiếp thị liên kết</h4>

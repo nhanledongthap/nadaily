@@ -23,6 +23,7 @@ HUONG_DAN = """Na Daily nghe lệnh ạ. Sếp tag @{ten} rồi gõ:
 • sửa 12 đổi câu mở đầu vui hơn : em viết lại theo ý Sếp
 • từ chối 12
 • đổi lịch 12 15/12 14:00 : đổi giờ đăng (đã hẹn giờ thì em sửa trên TikTok/Facebook)
+• nhạc 12 lofi vui tươi : chọn kiểu/tên nhạc nền TikTok (bỏ trống = em tự chọn nhạc thương mại không lời)
 • dừng 12 : dừng ngay việc đang làm với bài 12 (vd lỡ bấm duyệt)
 • huỷ lịch 12 : gỡ bài 12 đã hẹn giờ trên TikTok/Facebook
 • đã đăng 12 : đánh dấu đã đăng
@@ -241,6 +242,10 @@ class BotNaDaily(object):
             dong.append("\n# " + " ".join(bai["hashtags"]))
         for l in bai.get("links", []):
             dong.append("🔗 %s: %s" % (l.get("nen_tang", ""), l.get("url", "")))
+        if bai.get("nhac_da_chon"):
+            dong.append("🎶 " + " · ".join("%s: %s" % kv for kv in bai["nhac_da_chon"].items()))
+        elif bai.get("nhac_nen"):
+            dong.append("🎶 Nhạc Sếp muốn: " + bai["nhac_nen"])
         canh_bao = [k for k in bai.get("kiem_chung", []) if "✅" not in str(k.get("trang_thai", ""))]
         if canh_bao:
             dong.append("\n⚠️ Cần Sếp xác nhận:")
@@ -396,6 +401,12 @@ class BotNaDaily(object):
                 return self.gui(chat_id, "Ngày không hợp lệ ạ.", tra_loi=msg_id)
             gio = "%02d:%s" % (int(mm.group(4)), mm.group(5))
             return self.gui(chat_id, claude_chay.doi_lich(so, ngay.isoformat(), gio), tra_loi=msg_id)
+        if k.startswith("nhac"):
+            y = re.sub(r"^\S+\s*\d+\s*", "", chu).strip()
+            bai["nhac_nen"] = y
+            kho.luu_bai(bai, "Sếp chọn nhạc nền qua Telegram: %s" % (y or "em tự chọn"))
+            them = " Bài đã hẹn giờ, Sếp gõ \"đổi lịch\" giữ giờ cũ hoặc sửa trên ứng dụng để em cập nhật nhạc." if bai.get("trang_thai") == "da_len_lich" else ""
+            return self.gui(chat_id, "🎶 Bài #%d: %s.%s" % (so, ("nhạc nền \"%s\"" % y) if y else "em tự chọn nhạc thương mại không lời", them), tra_loi=msg_id)
         if k.startswith("dung"):
             return self.gui(chat_id, claude_chay.dung(so), tra_loi=msg_id)
         if k.startswith("huy lich") or k.startswith("huylich"):
