@@ -126,6 +126,7 @@ function nutTheoTT(b) {
   if (["da_len_lich", "loi"].includes(b.trang_thai)) n.push(`<button class="do" data-ct="huy-lich">🗑 Huỷ lịch hẹn</button>`);
   if (["da_len_lich", "da_duyet", "loi"].includes(b.trang_thai)) n.push(`<button data-ct="doi-lich">🕒 Đổi lịch</button>`);
   if (["da_len_lich", "da_duyet", "loi"].includes(b.trang_thai)) n.push(`<button data-ct="da-dang">📢 Đã đăng</button>`);
+  if (["da_len_lich", "da_dang"].includes(b.trang_thai)) n.push(`<button data-ct="danh-gia">📊 Đánh giá</button>`);
   if (!["dang_viet", "dang_len_lich"].includes(b.trang_thai)) n.push(`<button data-ct="sua">Sửa tay</button>`);
   if (b.trang_thai === "cho_duyet") n.push(`<button class="do" data-ct="tu-choi">Từ chối</button>`);
   if (["nhap", "tu_choi", "loi"].includes(b.trang_thai)) n.push(`<button class="nhe" data-ct="xoa">🗑 Xoá</button>`);
@@ -194,6 +195,13 @@ function veChiTiet(b) {
       <label style="display:block;margin-top:8px"><span class="nhan-o">🎶 Nhạc nền TikTok (để trống: em tự chọn nhạc thương mại không lời; hoặc gõ tên bài/kiểu nhạc Sếp muốn)</span>${o("nhac_nen", b.nhac_nen || "")}</label>
       ${b.nhac_da_chon ? `<div class="chu-xem">🎶 Đã gắn: ${esc(Object.entries(b.nhac_da_chon).map(([k, v]) => k + ": " + v).join(" · "))}</div>` : ""}
     </div>
+
+    ${b.danh_gia ? `<div class="muc"><h4>📊 Kết quả sau 24h (${esc(b.danh_gia.luc || "")})</h4>
+      ${b.danh_gia.tiktok && typeof b.danh_gia.tiktok === "object" ? `<div class="chu-xem">🎵 TikTok: ${esc(b.danh_gia.tiktok.xem ?? "?")} xem · ${esc(b.danh_gia.tiktok.thich ?? "?")} thích · ${esc(b.danh_gia.tiktok.binh_luan ?? "?")} bình luận · ${esc(b.danh_gia.tiktok.chia_se ?? "?")} chia sẻ · ${esc(b.danh_gia.tiktok.luu ?? "?")} lưu</div>` : ""}
+      ${b.danh_gia.facebook && typeof b.danh_gia.facebook === "object" ? `<div class="chu-xem">📘 Facebook: ${esc(b.danh_gia.facebook.cam_xuc ?? "?")} cảm xúc · ${esc(b.danh_gia.facebook.binh_luan ?? "?")} bình luận · ${esc(b.danh_gia.facebook.chia_se ?? "?")} chia sẻ</div>` : ""}
+      <div class="chu-xem">⭐ <b>${esc(b.danh_gia.xep_loai || "")}</b> ${esc(b.danh_gia.so_sanh || "")}</div>
+      ${[["✅ Điểm mạnh", "diem_manh"], ["🔧 Nên chỉnh", "can_chinh"], ["💡 Bài sau", "goi_y_bai_sau"]].map(([n, k]) => (b.danh_gia[k] || []).length ? `<div class="chu-xem">${n}:<br>${b.danh_gia[k].map(x => "• " + esc(x)).join("<br>")}</div>` : "").join("")}
+    </div>` : ""}
 
     <div class="muc"><h4>Link tiếp thị liên kết</h4>
       ${sua ? `<textarea data-f="links" placeholder="Mỗi dòng: Nền tảng | link&#10;TikTok Shop | https://...">${esc((b.links || []).map(l => `${l.nen_tang} | ${l.url}`).join("\n"))}</textarea>`

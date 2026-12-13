@@ -216,6 +216,15 @@ def prompt_cap_nhat(bai, cu):
                bai.get("ngay"), bai.get("gio"), json.dumps(anh, ensure_ascii=False)))
 
 
+def prompt_danh_gia(bai):
+    duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
+    return ("Đọc CLAUDE.md và quy-trinh/danh-gia-bai.md rồi đánh giá kết quả %s, đăng lúc %s %s trên %s. "
+            "File bài: %s. Dùng trình duyệt Playwright (Chrome của Sếp; mở tab mới, xong đóng tab; CHỈ ĐỌC, không thích/bình luận/chia sẻ). "
+            "Ghi trường danh_gia vào file bài đúng cấu trúc trong quy trình, cập nhật ho-so/bai-hoc.md. "
+            "Không đổi các trường khác ngoài danh_gia, trang_thai, link_dang. Trả lời ngắn kết quả."
+            % (_mo_ta_bai(bai), bai.get("ngay"), bai.get("gio"), ", ".join(bai.get("trang", [])), duong))
+
+
 def them_viec_can_anh(loai, so, **tham_so):
     """Như them_viec, nhưng nếu bài thiếu ảnh slide thì tạo ảnh trước (chạy nền)."""
     bai = kho.doc_bai(so)
@@ -280,6 +289,11 @@ def _xu_ly(loai, so, tham_so):
             kho.doi_trang_thai(so, "loi", "Claude chưa viết xong: " + ghi_chu[:300])
             return False, ghi_chu
         return ok, ghi_chu
+    if loai == "danh_gia":
+        truoc = (bai.get("danh_gia") or {}).get("luc")
+        ok, ghi_chu = _chay_claude(prompt_danh_gia(bai), TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=900)
+        sau = (kho.doc_bai(so) or {}).get("danh_gia") or {}
+        return bool(sau.get("luc")) and sau.get("luc") != truoc, ghi_chu
     if loai == "huy_lich":
         ok, ghi_chu = _chay_claude(prompt_huy_lich(bai), TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=1200)
         bai = kho.doc_bai(so)

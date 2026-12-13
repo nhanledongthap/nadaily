@@ -15,6 +15,7 @@ Trợ lý dự án tên là **Nhã Vy MKT** (Sếp đặt 12/12/2026): xưng "em
 3. `lich/lich-tuan.md`: lịch 7 ngày, 2 bài mỗi ngày.
 4. `so-theo-doi.md`: các bài đã làm, để không trùng.
 5. `quy-tac/bo-loc-van-mau.md` và `quy-tac/kiem-chung.md`: bắt buộc chạy trước khi giao bài.
+6. `ho-so/bai-hoc.md`: bài học rút ra từ kết quả các bài đã đăng, áp dụng cho bài mới.
 
 ## 4 lệnh Sếp hay dùng
 Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đúng từng bước.
@@ -47,6 +48,6 @@ Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đ�
 | Người viết | Viết bài slide + caption | `quy-trinh/hom-nay-dang-gi.md`, nút "Nhờ Claude viết" |
 | Kiểm duyệt | Lọc văn mẫu, kiểm chứng, chặn 2 điều cấm | `quy-tac/`, chạy trước khi đặt Chờ duyệt |
 | Người đăng | Hẹn giờ trên TikTok/Facebook sau khi Sếp duyệt | `quy-trinh/dang-di.md` |
-| Phân tích | Báo cáo tuần | `quy-trinh/bao-cao-kenh.md` |
+| Phân tích | Đánh giá từng bài sau 24 giờ (gửi Telegram) + báo cáo tuần | `quy-trinh/danh-gia-bai.md`, `quy-trinh/bao-cao-kenh.md` |
 
 Tổng Điều Phối (Trợ lý Na House) kiểm lần cuối: bài Chờ duyệt phải qua đủ bộ lọc và bảng kiểm chứng.

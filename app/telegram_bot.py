@@ -24,6 +24,7 @@ HUONG_DAN = """Na Daily nghe lệnh ạ. Sếp tag @{ten} rồi gõ:
 • từ chối 12
 • đổi lịch 12 15/12 14:00 : đổi giờ đăng (đã hẹn giờ thì em sửa trên TikTok/Facebook)
 • nhạc 12 lofi vui tươi : chọn kiểu/tên nhạc nền TikTok (bỏ trống = em tự chọn nhạc thương mại không lời)
+• đánh giá 12 : xem kết quả bài 12 (em cũng tự đánh giá mỗi bài sau 24 giờ)
 • dừng 12 : dừng ngay việc đang làm với bài 12 (vd lỡ bấm duyệt)
 • huỷ lịch 12 : gỡ bài 12 đã hẹn giờ trên TikTok/Facebook
 • đã đăng 12 : đánh dấu đã đăng
@@ -401,6 +402,9 @@ class BotNaDaily(object):
                 return self.gui(chat_id, "Ngày không hợp lệ ạ.", tra_loi=msg_id)
             gio = "%02d:%s" % (int(mm.group(4)), mm.group(5))
             return self.gui(chat_id, claude_chay.doi_lich(so, ngay.isoformat(), gio), tra_loi=msg_id)
+        if k.startswith("danh gia"):
+            claude_chay.them_viec("danh_gia", so)
+            return self.gui(chat_id, "Dạ, Nhã Vy đang xem kết quả bài #%d, xong em gửi Sếp." % so, tra_loi=msg_id)
         if k.startswith("nhac"):
             y = re.sub(r"^\S+\s*\d+\s*", "", chu).strip()
             bai["nhac_nen"] = y

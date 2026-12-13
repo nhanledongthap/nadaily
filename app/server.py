@@ -52,6 +52,9 @@ def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
         kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
         tb_telegram(("✏️ Bài #%s đã cập nhật trên nền tảng, hẹn %s %s. %s" if ok else "⚠️ Bài #%s cập nhật chưa được (%s %s). %s")
                     % (so, bai.get("ngay"), bai.get("gio"), kq or ghi_chu[:400]))
+    elif loai == "danh_gia":
+        bai = kho.doc_bai(so) or {}
+        tb_telegram(tin_danh_gia(bai) if ok else "⚠️ Bài #%s chưa đánh giá được: %s" % (so, ghi_chu[:500]))
     elif loai == "huy_lich":
         bai = kho.doc_bai(so) or {}
         kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
@@ -59,6 +62,45 @@ def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
                     % (so, kq or ghi_chu[:400]))
     elif loai == "lich_tuan":
         tb_telegram(("📅 " if ok else "⚠️ ") + ghi_chu[:1500])
+
+
+def giao_danh_gia():
+    """Bài đăng được 24 giờ (trong vòng 7 ngày) mà chưa đánh giá: giao Nhã Vy đánh giá, gửi Telegram."""
+    if not kho.cau_hinh().get("danh_gia_tu_dong", True):
+        return
+    now = datetime.datetime.now()
+    for bai in kho.ds_bai():
+        if bai.get("trang_thai") not in ("da_len_lich", "da_dang") or bai.get("danh_gia") or bai.get("danh_gia_giao"):
+            continue
+        try:
+            luc_dang = datetime.datetime.strptime("%s %s" % (bai.get("ngay"), bai.get("gio")), "%Y-%m-%d %H:%M")
+        except ValueError:
+            continue
+        if luc_dang + datetime.timedelta(hours=24) <= now <= luc_dang + datetime.timedelta(days=7):
+            bai["danh_gia_giao"] = kho.bay_gio()
+            kho.luu_bai(bai, "Giao Nhã Vy đánh giá kết quả sau 24 giờ")
+            claude_chay.them_viec("danh_gia", bai["so"])
+
+
+def tin_danh_gia(bai):
+    d = bai.get("danh_gia") or {}
+    def so(x):
+        return "?" if x is None else (("%.1fK" % (x / 1000.0)) if isinstance(x, (int, float)) and x >= 1000 else str(x))
+    dong = ["📊 Đánh giá bài #%d sau 24h: %s" % (bai["so"], bai.get("tieu_de") or bai.get("chu_de") or "")]
+    t = d.get("tiktok")
+    if isinstance(t, dict):
+        dong.append("🎵 TikTok: %s xem · %s thích · %s bình luận · %s chia sẻ · %s lưu" % (
+            so(t.get("xem")), so(t.get("thich")), so(t.get("binh_luan")), so(t.get("chia_se")), so(t.get("luu"))))
+    f = d.get("facebook")
+    if isinstance(f, dict):
+        dong.append("📘 Facebook: %s cảm xúc · %s bình luận · %s chia sẻ" % (
+            so(f.get("cam_xuc")), so(f.get("binh_luan")), so(f.get("chia_se"))))
+    if d.get("xep_loai"):
+        dong.append("\n⭐ %s. %s" % (d["xep_loai"], d.get("so_sanh", "")))
+    for nhan, khoa in (("✅ Điểm mạnh", "diem_manh"), ("🔧 Nên chỉnh", "can_chinh"), ("💡 Bài sau", "goi_y_bai_sau")):
+        if d.get(khoa):
+            dong.append("\n%s:\n" % nhan + "\n".join("• " + x for x in d[khoa]))
+    return "\n".join(dong)
 
 
 def vong_nhac_gio():
@@ -80,6 +122,7 @@ def vong_nhac_gio():
                     tb_telegram(chu, telegram_bot.BotNaDaily.nut_bai(bai))
                     bai["da_nhac"] = True
                     kho.luu_bai(bai, "Đã nhắc giờ đăng")
+            giao_danh_gia()
         except Exception as e:  # noqa: BLE001
             kho.ghi_nhat_ky("loi.log", "nhắc giờ: %s" % e)
         time.sleep(30)
@@ -249,6 +292,9 @@ class XuLy(BaseHTTPRequestHandler):
             if not re.match(r"^\d{4}-\d{2}-\d{2}$", ngay) or not re.match(r"^\d{2}:\d{2}$", gio):
                 return self._tra(400, {"loi": "ngày/giờ không hợp lệ"})
             return self._tra(200, {"tin": claude_chay.doi_lich(so, ngay, gio)})
+        if viec == "danh-gia":
+            claude_chay.them_viec("danh_gia", so)
+            return self._tra(200, {"tin": "Em đang xem kết quả bài, xong gửi Telegram cho Sếp."})
         if viec == "dung":
             return self._tra(200, {"tin": claude_chay.dung(so)})
         if viec == "huy-lich":
