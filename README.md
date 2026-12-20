@@ -9,7 +9,7 @@ Bấm đúp `chay-ung-dung.command` rồi mở http://localhost:3000. Lịch đ�
 1. Mở thư mục này bằng Claude (Claude Code hoặc Claude desktop).
 2. Nhắn một trong 4 lệnh:
    - **hôm nay đăng gì**: viết trọn bộ bài ảnh slide + caption TikTok/Facebook.
-   - **lên lịch tuần**: lập lịch 7 ngày, 2 bài/ngày (6h00, 14h00).
+   - **lên lịch tuần**: lập lịch 7 ngày, 2 bài/ngày (5h30, 14h00).
    - **đăng đi**: mở Chrome điền sẵn bài, Sếp tự bấm Đăng.
    - **báo cáo kênh**: xem view tuần qua và đề xuất.
 

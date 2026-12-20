@@ -341,7 +341,7 @@ class BotNaDaily(object):
         for cong_ngay in range(0, 3):
             ngay = (now + datetime.timedelta(days=cong_ngay)).strftime("%Y-%m-%d")
             for khung in ("sang", "chieu"):
-                if "%s %s" % (ngay, gio.get(khung, "06:00")) > bay_gio:
+                if "%s %s" % (ngay, gio.get(khung, "05:30" if khung == "sang" else "14:00")) > bay_gio:
                     return kho.tao_bai(ngay, khung)
         return None
 

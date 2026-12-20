@@ -26,7 +26,7 @@ function veHe() {
   const viec = h.dang_chay ? `🤖 Claude đang ${({ viet: "viết", sua: "sửa", len_lich: "lên lịch", lich_tuan: "lập lịch tuần" })[h.dang_chay.loai] || h.dang_chay.loai}${h.dang_chay.so ? " bài #" + h.dang_chay.so : ""}${h.con_cho ? ` (+${h.con_cho} việc chờ)` : ""}` : "🤖 Claude rảnh";
   const tg = S.tongQuan.telegram ? `✈️ Telegram @${esc(S.tongQuan.telegram)}` : "✈️ Telegram chưa bật";
   const g = S.tongQuan.gio_dang || {};
-  $("#trangThaiHe").innerHTML = `<span>${viec}</span><span>${tg}</span><span>⏰ ${g.sang || "06:00"} · ${g.chieu || "14:00"}</span>`;
+  $("#trangThaiHe").innerHTML = `<span>${viec}</span><span>${tg}</span><span>⏰ ${g.sang || "05:30"} · ${g.chieu || "14:00"}</span>`;
   $("#soChoDuyet").textContent = S.bai.filter(b => b.trang_thai === "cho_duyet").length;
 }
 function veChonTrang() {
@@ -55,7 +55,7 @@ function veLich() {
   const homNay = iso(new Date()); const ds = locTrang(S.bai);
   let h = `<div></div>` + ngay.map(d => `<div class="o-dau ${iso(d) === homNay ? "hom-nay" : ""}">${TEN_THU[d.getDay()]}<b>${ddmm(iso(d))}</b></div>`).join("");
   const g = S.tongQuan.gio_dang || {};
-  [["sang", "Sáng<br>" + (g.sang || "06:00")], ["chieu", "Chiều<br>" + (g.chieu || "14:00")]].forEach(([khung, nhan]) => {
+  [["sang", "Sáng<br>" + (g.sang || "05:30")], ["chieu", "Chiều<br>" + (g.chieu || "14:00")]].forEach(([khung, nhan]) => {
     h += `<div class="o-gio">${nhan}</div>`;
     ngay.forEach(d => {
       const o = ds.filter(b => b.ngay === iso(d) && b.khung === khung);
@@ -322,7 +322,7 @@ $("#tuanTruoc").onclick = () => { S.thuHai.setDate(S.thuHai.getDate() - 7); veLi
 $("#tuanSau").onclick = () => { S.thuHai.setDate(S.thuHai.getDate() + 7); veLich(); };
 $("#tuanNay").onclick = () => { S.thuHai = dauTuan(new Date()); veLich(); };
 if ($("#nutGuiSep0")) $("#nutGuiSep0").onclick = moGuiBai;
-$("#nutBaiMoi").onclick = async () => { const h = new Date(); const b = await api("/api/bai", "POST", { ngay: iso(h), khung: h.getHours() < 6 ? "sang" : "chieu", chu_de: "" }); await taiLai(); moChiTiet(b.so); S.dangSua = true; veChiTiet(S.bai.find(x => x.so === b.so)); };
+$("#nutBaiMoi").onclick = async () => { const h = new Date(); const b = await api("/api/bai", "POST", { ngay: iso(h), khung: (h.getHours() * 60 + h.getMinutes()) < 330 ? "sang" : "chieu", chu_de: "" }); await taiLai(); moChiTiet(b.so); S.dangSua = true; veChiTiet(S.bai.find(x => x.so === b.so)); };
 $("#nutLichTuan").onclick = async () => { const d = dauTuan(new Date()); d.setDate(d.getDate() + 7); if (!confirm(`Nhờ Claude lập lịch 14 bài cho tuần từ ${ddmm(iso(d))}?`)) return; const r = await api("/api/lich-tuan", "POST", { tu_ngay: iso(d) }); bao(r.tin); };
 if ($("#nutChrome")) $("#nutChrome").onclick = async () => { if (!confirm("Mở Chrome riêng của ứng dụng để Sếp đăng nhập TikTok và Facebook (chỉ cần làm 1 lần). Đăng nhập xong thì đóng cửa sổ Chrome đó lại.")) return; try { await api("/api/dang-nhap-chrome", "POST", {}); } catch (e) { bao("Lỗi: " + e.message); } };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.moSo) dongChiTiet(); });

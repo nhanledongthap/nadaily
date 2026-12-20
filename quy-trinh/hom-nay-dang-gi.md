@@ -6,7 +6,7 @@ description: Dùng khi Sếp nhắn "hôm nay đăng gì", "bài sáng", "bài c
 # Hôm nay đăng gì
 
 ## Bước 1: Xác định bài cần làm
-1. Xem giờ hiện tại (giờ Việt Nam). Trước 6h00 → bài sáng hôm nay. Từ 6h00 đến trước 14h00 → bài chiều hôm nay. Sau 14h00 → bài sáng mai. Sếp nói rõ "bài sáng/chiều" thì theo Sếp.
+1. Xem giờ hiện tại (giờ Việt Nam). Trước 5h30 → bài sáng hôm nay. Từ 5h30 đến trước 14h00 → bài chiều hôm nay. Sau 14h00 → bài sáng mai. Sếp nói rõ "bài sáng/chiều" thì theo Sếp.
 2. Mở `lich/lich-tuan.md` lấy chủ đề của khung đó. Nếu lịch đã hết tuần → nhắc Sếp chạy "lên lịch tuần", tạm chọn 1 chủ đề phù hợp trong `ho-so/chu-de.md`.
 3. Mở `so-theo-doi.md`: nếu chủ đề đã làm trong 14 ngày hoặc sản phẩm chính đã làm trong 7 ngày → đổi góc khác hoặc sản phẩm khác, báo Sếp.
 4. Đọc `ho-so/bai-hoc.md` (bài học từ kết quả các bài trước) và áp dụng vào móc câu, slide, caption, giờ.
@@ -58,7 +58,7 @@ Mỗi bài là 1 file `du-lieu/bai/<số>.json`, ứng dụng Na Daily đọc fi
 ### Cấu trúc file bài
 ```json
 {
-  "so": 12, "ngay": "2026-12-14", "khung": "sang", "gio": "06:00",
+  "so": 12, "ngay": "2026-12-14", "khung": "sang", "gio": "05:30",
   "trang": ["tiktok", "facebook"],
   "chu_de": "Top 5 deal tuần này", "so_chu_de": 1, "loai": "CS",
   "tieu_de": "Tiêu đề ngắn của bài",

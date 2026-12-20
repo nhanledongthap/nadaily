@@ -16,7 +16,7 @@ description: Dùng khi Sếp nhắn "đăng đi", "đăng bài" sau khi đã duy
 1. Mở tab mới.
 2. **TikTok:** vào trang Tải lên (tiktok.com/tiktokstudio/upload), tải ảnh slide theo đúng thứ tự, dán Caption TikTok. Bài BH: gắn sản phẩm TikTok Shop theo link Sếp gửi nếu giao diện cho phép.
 3. **Facebook:** vào facebook.com/nhanle.mt, bấm "Ảnh/video", tải ảnh, dán Caption Facebook. Chế độ: Công khai (hỏi Sếp nếu khác).
-4. Có thể dùng chức năng **Lên lịch** của nền tảng cho đúng 6h00 / 14h00 nếu Sếp muốn đặt trước.
+4. Có thể dùng chức năng **Lên lịch** của nền tảng cho đúng 5h30 / 14h00 nếu Sếp muốn đặt trước.
 5. Dừng ở màn hình trước nút Đăng, chụp màn hình, nhắn Sếp: "Bài đã điền sẵn, Sếp kiểm tra rồi bấm Đăng nhé."
 6. Gặp trang đăng nhập, mã xác minh, captcha → dừng, nhờ Sếp tự xử lý.
 

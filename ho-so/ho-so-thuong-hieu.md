@@ -17,7 +17,7 @@ _Lập ngày 12/12/2026 từ phỏng vấn Sếp và xem kênh. Sửa file này 
 - 1 bài = 4 đến 7 slide. Slide 1 là "móc câu", slide cuối là lời mời ghé cửa hàng hoặc bấm link.
 
 ## Lịch đăng
-- **2 bài/ngày: 6h00 sáng và 14h00 chiều.**
+- **2 bài/ngày: 5h30 sáng và 14h00 chiều** (Sếp đổi khung sáng 6h00 → 5h30 ngày 21/12/2026).
 - Sáng 6h: người xem chuẩn bị đi chợ, hợp bài deal, mẹo đi chợ, món nấu hôm nay.
 - Chiều 14h: giờ nghỉ trưa lướt điện thoại, hợp bài review, hậu trường, quán ngon, bài bán hàng.
 

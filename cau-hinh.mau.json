@@ -3,7 +3,7 @@
   "claude_lenh": "claude",
   "claude_config_dir": "~/.claude-telegram",
   "gio_dang": {
-    "sang": "06:00",
+    "sang": "05:30",
     "chieu": "14:00"
   },
   "tu_dong_len_lich": true,

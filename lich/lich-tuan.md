@@ -1,9 +1,9 @@
 # Lịch tuần 14/12 đến 20/12/2026
 
-2 bài/ngày (6h00 và 14h00). 10 bài chia sẻ (CS) + 4 bài bán hàng (BH), giữ tỉ lệ 5:2.
+2 bài/ngày (5h30 và 14h00). 10 bài chia sẻ (CS) + 4 bài bán hàng (BH), giữ tỉ lệ 5:2.
 Số trong ngoặc là số chủ đề trong `ho-so/chu-de.md`. Trạng thái: ⬜ chưa làm, ✍️ đã viết, ✅ đã đăng.
 
-| Ngày | 6h00 sáng | 14h00 chiều |
+| Ngày | 5h30 sáng | 14h00 chiều |
 |---|---|---|
 | T2 14/12 | ⬜ CS: Top 5 deal tuần này (1) | ⬜ CS: Hàng tươi về lúc mấy giờ (15) |
 | T3 15/12 | ⬜ CS: 5 mẹo tiết kiệm phần 2 (5) | ⬜ BH: Combo hoá phẩm Unilever/P&G (4) |

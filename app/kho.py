@@ -113,7 +113,7 @@ def so_moi():
 
 def bai_trong(ngay, khung, chu_de="", loai="CS", so_chu_de=None):
     ch = cau_hinh()
-    gio = ch.get("gio_dang", {}).get(khung, "06:00" if khung == "sang" else "14:00")
+    gio = ch.get("gio_dang", {}).get(khung, "05:30" if khung == "sang" else "14:00")
     return {
         "so": so_moi(),
         "ngay": ngay,
