@@ -27,6 +27,15 @@ Cách lấy:
 - Gặp trang đăng nhập Facebook: bỏ qua fanpage, chỉ dùng website, ghi chú cho Sếp "cần đăng nhập Facebook trong Chrome của ứng dụng".
 - Không tìm được thông tin thì vẫn để `[CẦN SẾP XÁC NHẬN]`, không bịa.
 
+### Lấy ảnh có sẵn (Sếp chốt 20/12/2026)
+Bài BHX tham khảo thường có ảnh sẵn: **lấy chính ảnh đó làm ảnh bài đăng**, không để nền trơn.
+- Với mỗi slide nói về deal/sản phẩm, ghi link ảnh gốc vào `slides[i].anh_url` (và link bài/trang chứa ảnh vào `slides[i].anh_nguon`). Ứng dụng tự tải ảnh về làm nền rồi vẽ chữ lên.
+- Cách lấy link ảnh: trong Playwright, mở đúng bài fanpage hoặc trang khuyến mãi/sản phẩm, đọc `src` của ảnh poster/sản phẩm (vd `browser_evaluate` lấy `document.images`, chọn ảnh lớn nhất của bài đó). Chỉ đọc, không tải gì khác.
+- Chỉ dùng link `https://` của BHX/MWG (`bachhoaxanh.com`, `*.tgdd.vn`) hoặc ảnh của fanpage BHX (`*.fbcdn.net`). Không lấy ảnh từ trang khác.
+- Slide 1 ưu tiên poster chương trình; slide sản phẩm dùng ảnh sản phẩm trên bachhoaxanh.com. Một ảnh có thể dùng cho nhiều slide nếu hợp.
+- Bài không có ảnh tham khảo (hậu trường, mẹo...) thì để trống `anh_url`: ứng dụng tự vẽ ảnh theo nội dung với bộ màu đổi theo từng bài (không còn nền xanh mặc định).
+- Không ghi đè `anh_nen` Sếp đã tự tải lên. Sếp muốn đổi ảnh thì mở bài trên web → Sửa tay → chọn ảnh nền → Tạo ảnh slide.
+
 ### Bài khác
 - Bài quán ngon, hậu trường: cần 2 đến 3 chi tiết thật từ Sếp (tên quán, món, giá, ảnh). Chưa có thì viết khung, đánh dấu `[CẦN SẾP XÁC NHẬN]`.
 - Sếp gửi poster/ghi chú khi yêu cầu sửa: ưu tiên thông tin của Sếp hơn nguồn web.
@@ -45,7 +54,8 @@ Mỗi bài là 1 file `du-lieu/bai/<số>.json`, ứng dụng Na Daily đọc fi
   "tieu_de": "Tiêu đề ngắn của bài",
   "moc_cau": ["Lựa chọn 1 cho slide đầu", "Lựa chọn 2", "Lựa chọn 3"],
   "slides": [
-    {"chu": "Chữ trên ảnh, tối đa 12 chữ", "goi_y_anh": "Ảnh nên chụp / dùng"}
+    {"chu": "Chữ trên ảnh, tối đa 10 chữ", "goi_y_anh": "Ảnh nên chụp / dùng",
+     "anh_url": "https://... link ảnh gốc trong bài BHX (nếu có)", "anh_nguon": "link bài/trang chứa ảnh"}
   ],
   "caption_tiktok": "1 đến 2 dòng ngắn, có câu hỏi kéo bình luận",
   "caption_facebook": "Tối đa 3 đến 4 dòng, thân thiện như nói với bạn bè",
@@ -60,7 +70,7 @@ Mỗi bài là 1 file `du-lieu/bai/<số>.json`, ứng dụng Na Daily đọc fi
 - Slide 1 dùng móc câu số 1. Slide cuối: "Ghé Bách Hoá Xanh nhé khách iu" hoặc mời bấm giỏ hàng (bài BH).
 - Giữ nguyên các trường khác đã có trong file (`len_lich`, `link_dang`, `lich_su`, `anh`, `anh_nen` của slide...).
 - Bài CS để `links` rỗng. Bài BH chỉ dùng link Sếp gửi, không tự tạo link.
-- Ảnh: Sếp tải poster/ảnh nền trong ứng dụng rồi bấm "Tạo ảnh slide". Claude không tự vẽ ảnh.
+- Ảnh: ghi `anh_url` theo mục "Lấy ảnh có sẵn". Viết xong ứng dụng tự tải ảnh và vẽ ảnh slide để Sếp xem khi duyệt. Sếp có thể đổi ảnh khác trên web.
 
 ## Bước 4: Lọc và kiểm
 1. Chạy `quy-tac/bo-loc-van-mau.md` trên toàn bộ chữ, sửa hết cụm cấm.

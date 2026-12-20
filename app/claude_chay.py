@@ -303,6 +303,16 @@ def _xu_ly(loai, so, tham_so):
             return False, ghi_chu
         if bai:
             them_hashtag_goc(bai)
+            # Sếp chốt 20/12: lấy ảnh có sẵn trong bài BHX tham khảo, rồi vẽ sẵn ảnh slide để Sếp xem khi duyệt
+            try:
+                import lay_anh
+                import ve_anh
+                _, loi_anh = lay_anh.tai_anh_bai(so)
+                if loi_anh:
+                    ghi_chu += "\n⚠️ Ảnh: " + "; ".join(loi_anh)
+                ve_anh.tao_anh(so)
+            except Exception as e:  # noqa: BLE001
+                kho.ghi_nhat_ky("claude.log", "lấy/vẽ ảnh bài %s lỗi: %s" % (so, e))
         return ok, ghi_chu
     if loai == "danh_gia":
         truoc = (bai.get("danh_gia") or {}).get("luc")
