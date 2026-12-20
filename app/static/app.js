@@ -111,7 +111,7 @@ function veChoDuyet() {
 }
 
 // ---------- Chi tiết bài ----------
-function moChiTiet(so) { S.moSo = so; S.dangSua = false; const b = S.bai.find(x => x.so === so); if (!b) return; veChiTiet(b); $("#chiTiet").classList.remove("an"); $("#nen").classList.remove("an"); }
+function moChiTiet(so) { $("#chiTiet").classList.toggle("to", !localStorage.getItem("ctNho")); S.moSo = so; S.dangSua = false; const b = S.bai.find(x => x.so === so); if (!b) return; veChiTiet(b); $("#chiTiet").classList.remove("an"); $("#nen").classList.remove("an"); }
 function dongChiTiet() { if (S.dangSua && !confirm("Bài đang sửa chưa lưu. Đóng luôn?")) return; S.moSo = null; S.dangSua = false; $("#chiTiet").classList.add("an"); $("#nen").classList.add("an"); }
 
 function nutTheoTT(b) {
@@ -140,6 +140,7 @@ function veChiTiet(b) {
   ct.innerHTML = `
   <div class="ct-dau">
     <button class="nhe" data-ct="dong">✕</button>
+    <button class="nhe" data-ct="phongto" title="Phóng to / thu nhỏ khung chỉnh">${ct.classList.contains("to") ? "🗗 Thu nhỏ" : "⛶ Phóng to"}</button>
     <h3>#${b.so} · ${esc(b.tieu_de || b.chu_de || "Bài mới")}</h3>
     ${nhanTT(b.trang_thai)}
   </div>
@@ -233,6 +234,7 @@ async function hanhDong(viec, el) {
   const b = S.bai.find(x => x.so === S.moSo);
   try {
     if (viec === "dong") return dongChiTiet();
+    if (viec === "phongto") { const to = !$("#chiTiet").classList.contains("to"); $("#chiTiet").classList.toggle("to", to); localStorage.setItem("ctNho", to ? "" : "1"); const b0 = S.bai.find(x => x.so === S.moSo); return b0 && veChiTiet(b0); }
     if (viec === "sua") { S.dangSua = true; return veChiTiet(b); }
     if (viec === "huy") { S.dangSua = false; return veChiTiet(b); }
     if (viec === "doi-lich") return doiLich(b);
