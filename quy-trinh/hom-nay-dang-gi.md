@@ -79,7 +79,7 @@ Mỗi bài là 1 file `du-lieu/bai/<số>.json`, ứng dụng Na Daily đọc fi
 - **Hashtag bắt buộc ở mọi bài:** `#bhx #bachhoaxanh #KhuyenMai #LeNhan` (đúng thứ tự, đúng chữ hoa), thêm tối đa 2 hashtag theo chủ đề.
 - Slide 1 dùng móc câu số 1. Slide cuối: "Ghé Bách Hoá Xanh nhé khách iu" hoặc mời bấm giỏ hàng (bài BH).
 - Giữ nguyên các trường khác đã có trong file (`len_lich`, `link_dang`, `lich_su`, `anh`, `anh_nen` của slide...).
-- Bài CS để `links` rỗng (trừ khi bài nhắc sản phẩm cụ thể thì được gắn link affiliate BHX như dưới).
+- **Mọi bài đều có link affiliate** (Sếp chốt 20/12): bài nhắc sản phẩm cụ thể thì gắn link sản phẩm như dưới; bài không có link sản phẩm (kể cả bài CS) gắn link mặc định `https://bachhoaxanh.com/s/baQaO3`. Ứng dụng tự thêm link mặc định nếu `links` rỗng.
 
 ### Link affiliate Bách Hoá Xanh (Sếp chốt 20/12/2026, mã user **9363**)
 Bài khuyến mãi / bán hàng có sản phẩm BHX: gắn link affiliate của Sếp để nhận hoa hồng. Làm từng bước bằng Playwright (Chrome của Sếp, tab mới, xong đóng tab):
@@ -87,7 +87,7 @@ Bài khuyến mãi / bán hàng có sản phẩm BHX: gắn link affiliate của
 2. Sao chép link sản phẩm (nút **Chia sẻ** gần nút Mua, hoặc địa chỉ trang).
 3. Mở https://www.bachhoaxanh.com/affiliate → thẻ **"Link sản phẩm tùy chỉnh"** → dán link sản phẩm, ô mã nhân viên nhập `9363` (lấy từ `cau-hinh.json` mục `affiliate_ma` nếu có) → bấm **Tạo link ngay**.
 4. Sao chép link tạo ra (dạng `https://bachhoaxanh.com/s/...`) ghi vào `links`: `{"nen_tang": "Bách Hoá Xanh", "san_pham": "...", "url": "..."}`. Tối đa 3 link/bài.
-- Không có sản phẩm cụ thể: dùng link mặc định (gian hàng) `https://bachhoaxanh.com/s/baQaO3`.
+- Không có link sản phẩm: **bắt buộc** dùng link mặc định (gian hàng) `https://bachhoaxanh.com/s/baQaO3` (Sếp chốt 20/12).
 - Trang affiliate đòi đăng nhập: không tự đăng nhập, ghi `[CẦN SẾP ĐĂNG NHẬP BHX TRÊN CHROME]` vào `kiem_chung`, vẫn giao bài (dùng link mặc định).
 - Chỉ tạo link, không đặt hàng, không sửa gì trên trang.
 - **Caption Facebook:** thêm dòng `🛒 Đặt online: <link>` (mỗi sản phẩm 1 dòng).

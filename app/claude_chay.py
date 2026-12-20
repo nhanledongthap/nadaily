@@ -184,17 +184,44 @@ def prompt_lich_tuan(tu_ngay):
 HASHTAG_GOC = ["#bhx", "#bachhoaxanh", "#KhuyenMai", "#LeNhan"]  # Sếp chốt 20/12: bắt buộc ở mọi bài
 
 
+LINK_MAC_DINH = "https://bachhoaxanh.com/s/baQaO3"  # link affiliate gian hàng, mã 9363
+
+
+def them_link_mac_dinh(bai):
+    """Sếp chốt 20/12: bài không có link sản phẩm thì gắn link mặc định (gian hàng BHX, mã 9363).
+    Đồng thời bảo đảm caption có dòng mời đặt online. Trả về True nếu có thay đổi."""
+    link = (kho.cau_hinh().get("affiliate_link_chung") or LINK_MAC_DINH).strip()
+    doi = False
+    links = [l for l in (bai.get("links") or []) if isinstance(l, dict) and (l.get("url") or "").strip()]
+    if not links:
+        links = [{"nen_tang": "Bách Hoá Xanh", "san_pham": "Gian hàng Bách Hoá Xanh", "url": link}]
+        bai["links"] = links
+        doi = True
+    fb = bai.get("caption_facebook") or ""
+    if "bachhoaxanh.com/s/" not in fb:
+        dong = "\n".join("🛒 Đặt online: " + l["url"] for l in links[:3])
+        bai["caption_facebook"] = (fb.rstrip() + "\n" + dong).strip()
+        doi = True
+    tt = bai.get("caption_tiktok") or ""
+    if "bio" not in tt.lower():
+        bai["caption_tiktok"] = (tt.rstrip() + "\n🛒 Link đặt hàng ở bio nha khách iu").strip()
+        doi = True
+    return doi
+
+
 def them_hashtag_goc(bai):
-    """Đảm bảo 4 hashtag gốc đứng đầu danh sách hashtag, không trùng (không phân biệt hoa thường)."""
+    """Đảm bảo 4 hashtag gốc đứng đầu danh sách hashtag, không trùng (không phân biệt hoa thường).
+    Kèm link mặc định nếu bài chưa có link sản phẩm."""
+    doi_link = them_link_mac_dinh(bai)
     goc = [h.lower() for h in HASHTAG_GOC]
     cu = [h for h in (bai.get("hashtags") or []) if h and h.lower() not in goc]
     moi = HASHTAG_GOC + cu
     # Bài có link affiliate: phải ghi rõ là quảng cáo (Luật Quảng cáo 2025)
     if bai.get("links") and not any(h.lower() == "#tiepthilienket" for h in moi):
         moi.append("#tiepthilienket")
-    if moi != bai.get("hashtags"):
+    if moi != bai.get("hashtags") or doi_link:
         bai["hashtags"] = moi
-        kho.luu_bai(bai, "Thêm hashtag gốc #bhx #bachhoaxanh #KhuyenMai #LeNhan")
+        kho.luu_bai(bai, "Thêm hashtag gốc" + (" + link affiliate mặc định" if doi_link else ""))
 
 
 def them_viec(loai, so=None, **tham_so):
