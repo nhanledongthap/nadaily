@@ -13,9 +13,11 @@ description: Dùng khi Sếp nhắn "hôm nay đăng gì", "bài sáng", "bài c
 
 ## Bước 2: Lấy thông tin thật
 ### Nguồn khuyến mãi (Sếp chốt 12/12/2026)
-Bài deal, mẹo tiết kiệm, bài bán hàng: **tự lấy khuyến mãi đang chạy** từ 2 nguồn, trước khi viết:
-1. **Website:** https://www.bachhoaxanh.com (trang khuyến mãi, deal tuần, sản phẩm đang giảm giá).
-2. **Fanpage:** https://www.facebook.com/sieuthibachhoaxanh (bài đăng 7 ngày gần nhất).
+Bài deal, mẹo tiết kiệm, bài bán hàng: **tự lấy khuyến mãi đang chạy** theo thứ tự ưu tiên (Sếp chốt 20/12):
+1. **Ưu tiên 1, Fanpage:** https://www.facebook.com/sieuthibachhoaxanh (bài đăng 7 ngày gần nhất, dùng luôn bài và ảnh có sẵn).
+2. **Ưu tiên 2, Website:** https://www.bachhoaxanh.com (trang khuyến mãi, deal tuần, sản phẩm giảm giá có ảnh sẵn).
+- Ưu tiên nội dung: sản phẩm khuyến mãi, giá sốc, deal cuối tuần, "chỉ hôm nay". Hạn chế bài chia sẻ kinh nghiệm.
+- Địa điểm/hashtag chỉ thuộc An Giang (Sếp làm ở An Giang). Không nhắc hay gắn nơi khác.
 
 Cách lấy:
 - Dùng trình duyệt Playwright (Chrome của Sếp, đã đăng nhập Facebook; mở tab mới, đọc xong đóng tab đó). Website có thể dùng WebFetch nếu đọc được.

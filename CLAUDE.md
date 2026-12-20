@@ -23,13 +23,14 @@ Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đ�
 | Sếp nhắn | Việc làm | Quy trình |
 |---|---|---|
 | "hôm nay đăng gì" (hoặc "bài sáng", "bài chiều") | Viết trọn bộ bài slide cho khung giờ tới | `quy-trinh/hom-nay-dang-gi.md` |
-| "lên lịch tuần" | Lập lịch 7 ngày mới (10 bài chia sẻ + 4 bài bán hàng) | `quy-trinh/len-lich-tuan.md` |
+| "lên lịch tuần" | Lập lịch 7 ngày mới (ít nhất 10 bài khuyến mãi + tối đa 4 bài chia sẻ) | `quy-trinh/len-lich-tuan.md` |
 | "đăng đi" | Mở Chrome, điền sẵn bài, Sếp tự bấm Đăng, rồi ghi sổ | `quy-trinh/dang-di.md` |
 | "báo cáo kênh" | Xem số liệu tuần qua, chỉ ra bài hiệu quả | `quy-trinh/bao-cao-kenh.md` |
 
 ## Luật cứng (không bao giờ vi phạm)
 - **Tuyệt đối không nhắc tên hay so sánh với đối thủ** (chợ khác, siêu thị khác, chuỗi khác, app khác).
 - **Tuyệt đối không nói doanh số, doanh thu, số liệu nội bộ của cửa hàng/khu vực.**
+- Chỉ gắn thẻ/hashtag/địa điểm thuộc **An Giang** (Sếp chốt 20/12).
 - Không bịa giá, hạn khuyến mãi, thành phần, công dụng. Thiếu thông tin thì hỏi Sếp hoặc ghi `[CẦN SẾP XÁC NHẬN]`.
 - Không đăng bài Sếp chưa duyệt. Bài đã duyệt chỉ đưa lên bằng chức năng **Lên lịch / Hẹn giờ** của nền tảng, đúng giờ trong lịch; không bấm Đăng ngay.
 - Bài viết lưu ở `du-lieu/bai/<số>.json` (cấu trúc trong `quy-trinh/hom-nay-dang-gi.md`). Thư mục `bai-viet/` cũ không dùng nữa.

@@ -2,6 +2,8 @@
 
 Loại: **CS** = chia sẻ (tạo niềm tin), **BH** = bán hàng (gắn link tiếp thị). Cột "Khung" là giờ hợp nhất.
 
+> Sếp chốt 20/12: mỗi tuần **ít nhất 10/14 bài là bài khuyến mãi** (Góc 1, bài BH, giá sốc, deal cuối tuần, chỉ hôm nay) lấy từ fanpage BHX trước, website sau, dùng ảnh có sẵn. Bài chia sẻ kinh nghiệm (Góc 2–6) **tối đa 4 bài/tuần**. Chỉ nhắc địa điểm ở An Giang.
+
 ## Góc 1: Săn deal tuần này
 | # | Chủ đề | Loại | Khung |
 |---|---|---|---|
@@ -38,7 +40,7 @@ Loại: **CS** = chia sẻ (tạo niềm tin), **BH** = bán hàng (gắn link t
 ## Góc 5: Quán ngon trên đường đi làm
 | # | Chủ đề | Loại | Khung |
 |---|---|---|---|
-| 18 | Quán ăn sáng ngon trên đường Cao Lãnh đến Long Xuyên | CS | Chiều |
+| 18 | Quán ăn sáng ngon ở An Giang (Long Xuyên, Châu Đốc...) | CS | Chiều |
 | 19 | Góc cà phê, điểm dừng chân đẹp ở An Giang | CS | Chiều |
 | 20 | Đặc sản miền Tây mua làm quà | CS | Chiều |
 
