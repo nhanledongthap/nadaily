@@ -48,6 +48,6 @@ Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đ�
 | Người viết | Viết bài slide + caption | `quy-trinh/hom-nay-dang-gi.md`, nút "Nhờ Claude viết" |
 | Kiểm duyệt | Lọc văn mẫu, kiểm chứng, chặn 2 điều cấm | `quy-tac/`, chạy trước khi đặt Chờ duyệt |
 | Người đăng | Hẹn giờ trên TikTok/Facebook sau khi Sếp duyệt | `quy-trinh/dang-di.md` |
-| Phân tích | Đánh giá từng bài sau 24 giờ (gửi Telegram) + báo cáo tuần | `quy-trinh/danh-gia-bai.md`, `quy-trinh/bao-cao-kenh.md` |
+| Phân tích | Đánh giá từng bài sau 24 giờ, lúc 9h30 (gửi Telegram) + báo cáo tuần | `quy-trinh/danh-gia-bai.md`, `quy-trinh/bao-cao-kenh.md` |
 
 Tổng Điều Phối (Trợ lý Na House) kiểm lần cuối: bài Chờ duyệt phải qua đủ bộ lọc và bảng kiểm chứng.
