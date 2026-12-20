@@ -189,6 +189,9 @@ def them_hashtag_goc(bai):
     goc = [h.lower() for h in HASHTAG_GOC]
     cu = [h for h in (bai.get("hashtags") or []) if h and h.lower() not in goc]
     moi = HASHTAG_GOC + cu
+    # Bài có link affiliate: phải ghi rõ là quảng cáo (Luật Quảng cáo 2025)
+    if bai.get("links") and not any(h.lower() == "#tiepthilienket" for h in moi):
+        moi.append("#tiepthilienket")
     if moi != bai.get("hashtags"):
         bai["hashtags"] = moi
         kho.luu_bai(bai, "Thêm hashtag gốc #bhx #bachhoaxanh #KhuyenMai #LeNhan")

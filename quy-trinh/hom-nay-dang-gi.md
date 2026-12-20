@@ -79,7 +79,20 @@ Mỗi bài là 1 file `du-lieu/bai/<số>.json`, ứng dụng Na Daily đọc fi
 - **Hashtag bắt buộc ở mọi bài:** `#bhx #bachhoaxanh #KhuyenMai #LeNhan` (đúng thứ tự, đúng chữ hoa), thêm tối đa 2 hashtag theo chủ đề.
 - Slide 1 dùng móc câu số 1. Slide cuối: "Ghé Bách Hoá Xanh nhé khách iu" hoặc mời bấm giỏ hàng (bài BH).
 - Giữ nguyên các trường khác đã có trong file (`len_lich`, `link_dang`, `lich_su`, `anh`, `anh_nen` của slide...).
-- Bài CS để `links` rỗng. Bài BH chỉ dùng link Sếp gửi, không tự tạo link.
+- Bài CS để `links` rỗng (trừ khi bài nhắc sản phẩm cụ thể thì được gắn link affiliate BHX như dưới).
+
+### Link affiliate Bách Hoá Xanh (Sếp chốt 20/12/2026, mã user **9363**)
+Bài khuyến mãi / bán hàng có sản phẩm BHX: gắn link affiliate của Sếp để nhận hoa hồng. Làm từng bước bằng Playwright (Chrome của Sếp, tab mới, xong đóng tab):
+1. Mở trang sản phẩm trên bachhoaxanh.com (đúng sản phẩm trong bài).
+2. Sao chép link sản phẩm (nút **Chia sẻ** gần nút Mua, hoặc địa chỉ trang).
+3. Mở https://www.bachhoaxanh.com/affiliate → thẻ **"Link sản phẩm tùy chỉnh"** → dán link sản phẩm, ô mã nhân viên nhập `9363` (lấy từ `cau-hinh.json` mục `affiliate_ma` nếu có) → bấm **Tạo link ngay**.
+4. Sao chép link tạo ra (dạng `https://bachhoaxanh.com/s/...`) ghi vào `links`: `{"nen_tang": "Bách Hoá Xanh", "san_pham": "...", "url": "..."}`. Tối đa 3 link/bài.
+- Không có sản phẩm cụ thể: dùng link mặc định (gian hàng) `https://bachhoaxanh.com/s/baQaO3`.
+- Trang affiliate đòi đăng nhập: không tự đăng nhập, ghi `[CẦN SẾP ĐĂNG NHẬP BHX TRÊN CHROME]` vào `kiem_chung`, vẫn giao bài (dùng link mặc định).
+- Chỉ tạo link, không đặt hàng, không sửa gì trên trang.
+- **Caption Facebook:** thêm dòng `🛒 Đặt online: <link>` (mỗi sản phẩm 1 dòng).
+- **Caption TikTok:** link không bấm được trên TikTok, ghi `🛒 Link đặt hàng ở bio nha khách iu` (bio của Sếp gắn link mặc định).
+- Bài có link affiliate: thêm hashtag `#tiepthilienket` (Luật Quảng cáo 2025: phải ghi rõ là nội dung quảng cáo). Ứng dụng tự thêm nếu thiếu.
 - Ảnh: ghi `anh_url` theo mục "Lấy ảnh có sẵn". Viết xong ứng dụng tự tải ảnh và vẽ ảnh slide để Sếp xem khi duyệt. Sếp có thể đổi ảnh khác trên web.
 
 ## Bước 4: Lọc và kiểm

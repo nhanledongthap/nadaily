@@ -2,7 +2,10 @@
   "cong": 3000,
   "claude_lenh": "claude",
   "claude_config_dir": "~/.claude-telegram",
-  "gio_dang": {"sang": "06:00", "chieu": "14:00"},
+  "gio_dang": {
+    "sang": "06:00",
+    "chieu": "14:00"
+  },
   "tu_dong_len_lich": true,
   "trinh_duyet": "chrome_cua_sep",
   "playwright_token": "",
@@ -14,5 +17,7 @@
     "token": "DAN_TOKEN_TU_BOTFATHER_VAO_DAY",
     "nhom_cho_phep": [],
     "nguoi_cho_phep": []
-  }
+  },
+  "affiliate_ma": "9363",
+  "affiliate_link_chung": "https://bachhoaxanh.com/s/baQaO3"
 }
