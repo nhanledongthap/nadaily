@@ -219,6 +219,9 @@ class BotNaDaily(object):
         if bai.get("trang_thai") in ("da_len_lich", "da_duyet"):
             hang.append([{"text": "📢 Đã đăng", "callback_data": "dadang:%d" % so},
                          {"text": "🗑 Huỷ lịch", "callback_data": "huylich:%d" % so}])
+        link = (kho.cau_hinh().get("link_app") or "").strip()
+        if link.startswith("https://"):
+            hang.append([{"text": "🌐 Mở bài trên web để chỉnh", "url": "%s/#bai=%d" % (link.rstrip("/"), so)}])
         return {"inline_keyboard": hang} if hang else None
 
     @staticmethod

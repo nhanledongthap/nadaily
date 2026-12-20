@@ -289,5 +289,7 @@ $("#nutLichTuan").onclick = async () => { const d = dauTuan(new Date()); d.setDa
 if ($("#nutChrome")) $("#nutChrome").onclick = async () => { if (!confirm("Mở Chrome riêng của ứng dụng để Sếp đăng nhập TikTok và Facebook (chỉ cần làm 1 lần). Đăng nhập xong thì đóng cửa sổ Chrome đó lại.")) return; try { await api("/api/dang-nhap-chrome", "POST", {}); } catch (e) { bao("Lỗi: " + e.message); } };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.moSo) dongChiTiet(); });
 
-taiLai().catch(e => bao("Không tải được dữ liệu: " + e.message));
+function moTheoLink() { const m = location.hash.match(/bai=(\d+)/); if (m && S.bai.some(x => x.so === +m[1])) moChiTiet(+m[1]); }
+window.addEventListener("hashchange", moTheoLink);
+taiLai().then(moTheoLink).catch(e => bao("Không tải được dữ liệu: " + e.message));
 setInterval(() => { if (!S.dangSua) taiLai().catch(() => {}); }, 8000);

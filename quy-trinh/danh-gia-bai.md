@@ -1,6 +1,6 @@
 # Đánh giá bài sau 24 giờ (ứng dụng tự giao, hoặc Sếp nhắn "đánh giá <số>")
 
-> Giờ chạy tự động: 9h30 sáng, mốc đầu tiên sau khi bài đủ 24 giờ (Sếp chốt 20/12, tránh giờ báo cáo POS của Na Work). Đổi giờ bằng `"gio_danh_gia"` trong cau-hinh.json.
+> Giờ chạy tự động: 13h mỗi ngày, mốc 13h đầu tiên sau khi bài đủ 24 giờ (Sếp chốt 20/12). Đổi giờ bằng `"gio_danh_gia"` trong cau-hinh.json.
 
 Mục tiêu: xem bài có hiệu quả không, rút ra điều cần chỉnh để bài sau hấp dẫn hơn. **Chỉ đọc**: không thích, không bình luận, không chia sẻ, không sửa bài.
 

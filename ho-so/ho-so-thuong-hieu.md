@@ -25,7 +25,8 @@ _Lập ngày 12/12/2026 từ phỏng vấn Sếp và xem kênh. Sửa file này 
 - Gọi người xem: **"anh chị"**, **"khách iu"**. Tự xưng: **"mình"**.
 - Giọng: thân thiện, gần gũi miền Tây, vui vẻ, nói như người quen chỉ chỗ mua rẻ. Không lên giọng quảng cáo.
 - Câu quen thuộc: "Ghé Bách Hoá Xanh nhé khách iu".
-- Hashtag gốc: `#bachhoaxanh #bhx #khuyenmai` + 2 đến 3 hashtag theo chủ đề (`#meodicho`, `#angiang`, `#longxuyen`, `#caolanh`...).
+- Hashtag gốc, **bắt buộc ở mọi bài** (Sếp chốt 20/12): `#bhx #bachhoaxanh #KhuyenMai #LeNhan`, thêm tối đa 2 hashtag theo chủ đề (`#meodicho`, `#angiang`...).
+- **Viết ngắn gọn** (Sếp chốt 20/12): chữ slide ngắn, caption TikTok 1–2 dòng, caption Facebook tối đa 3–4 dòng. Không kể dài, không liệt kê quá chi tiết.
 
 ## Khách hàng mục tiêu
 - Chị em nội trợ, mẹ bỉm, người đi làm ở An Giang, Đồng Tháp và miền Tây.

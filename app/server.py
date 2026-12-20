@@ -65,7 +65,7 @@ def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
 
 
 def giao_danh_gia():
-    """Bài đăng đủ 24 giờ, tới mốc 9h30 kế tiếp (trong vòng 7 ngày) mà chưa đánh giá: giao Nhã Vy đánh giá, gửi Telegram."""
+    """Bài đăng đủ 24 giờ, tới mốc 13h kế tiếp (trong vòng 7 ngày) mà chưa đánh giá: giao Nhã Vy đánh giá, gửi Telegram."""
     if not kho.cau_hinh().get("danh_gia_tu_dong", True):
         return
     now = datetime.datetime.now()
@@ -76,9 +76,9 @@ def giao_danh_gia():
             luc_dang = datetime.datetime.strptime("%s %s" % (bai.get("ngay"), bai.get("gio")), "%Y-%m-%d %H:%M")
         except ValueError:
             continue
-        # Sếp chốt 20/12: đánh giá lúc 9h30 (tránh giờ báo cáo POS của Na Work), mốc 9h30 đầu tiên sau đủ 24 giờ.
+        # Sếp chốt 20/12: đánh giá lúc 13h mỗi ngày, mốc 13h đầu tiên sau khi bài đủ 24 giờ.
         du_24h = luc_dang + datetime.timedelta(hours=24)
-        hh, mm = (kho.cau_hinh().get("gio_danh_gia") or "09:30").split(":")
+        hh, mm = (kho.cau_hinh().get("gio_danh_gia") or "13:00").split(":")
         moc = du_24h.replace(hour=int(hh), minute=int(mm), second=0, microsecond=0)
         if moc < du_24h:
             moc += datetime.timedelta(days=1)

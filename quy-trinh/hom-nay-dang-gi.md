@@ -47,15 +47,17 @@ Mỗi bài là 1 file `du-lieu/bai/<số>.json`, ứng dụng Na Daily đọc fi
   "slides": [
     {"chu": "Chữ trên ảnh, tối đa 12 chữ", "goi_y_anh": "Ảnh nên chụp / dùng"}
   ],
-  "caption_tiktok": "2 đến 4 dòng, có câu hỏi kéo bình luận",
-  "caption_facebook": "Dài hơn, kể chuyện thân thiện như nói với bạn bè",
-  "hashtags": ["#bachhoaxanh", "#bhx", "#khuyenmai"],
+  "caption_tiktok": "1 đến 2 dòng ngắn, có câu hỏi kéo bình luận",
+  "caption_facebook": "Tối đa 3 đến 4 dòng, thân thiện như nói với bạn bè",
+  "hashtags": ["#bhx", "#bachhoaxanh", "#KhuyenMai", "#LeNhan"],
   "links": [{"nen_tang": "TikTok Shop", "url": "link Sếp gửi"}],
   "kiem_chung": [{"thong_tin": "...", "nguon": "...", "trang_thai": "✅ đã khớp | ⚠️ CẦN SẾP XÁC NHẬN"}],
   "trang_thai": "cho_duyet"
 }
 ```
-- 4 đến 7 slide. Slide 1 dùng móc câu số 1. Slide cuối: "Ghé Bách Hoá Xanh nhé khách iu" hoặc mời bấm giỏ hàng (bài BH).
+- **Sếp chốt 20/12: viết ngắn gọn, đừng quá chi tiết.** 4 đến 5 slide, mỗi slide tối đa 10 chữ. Caption ngắn như trên.
+- **Hashtag bắt buộc ở mọi bài:** `#bhx #bachhoaxanh #KhuyenMai #LeNhan` (đúng thứ tự, đúng chữ hoa), thêm tối đa 2 hashtag theo chủ đề.
+- Slide 1 dùng móc câu số 1. Slide cuối: "Ghé Bách Hoá Xanh nhé khách iu" hoặc mời bấm giỏ hàng (bài BH).
 - Giữ nguyên các trường khác đã có trong file (`len_lich`, `link_dang`, `lich_su`, `anh`, `anh_nen` của slide...).
 - Bài CS để `links` rỗng. Bài BH chỉ dùng link Sếp gửi, không tự tạo link.
 - Ảnh: Sếp tải poster/ảnh nền trong ứng dụng rồi bấm "Tạo ảnh slide". Claude không tự vẽ ảnh.

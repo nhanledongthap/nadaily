@@ -177,6 +177,19 @@ def prompt_lich_tuan(tu_ngay):
             "\"so_chu_de\": số, \"loai\": \"CS\"|\"BH\"}. Trả lời ngắn bảng lịch." % tu_ngay)
 
 
+HASHTAG_GOC = ["#bhx", "#bachhoaxanh", "#KhuyenMai", "#LeNhan"]  # Sếp chốt 20/12: bắt buộc ở mọi bài
+
+
+def them_hashtag_goc(bai):
+    """Đảm bảo 4 hashtag gốc đứng đầu danh sách hashtag, không trùng (không phân biệt hoa thường)."""
+    goc = [h.lower() for h in HASHTAG_GOC]
+    cu = [h for h in (bai.get("hashtags") or []) if h and h.lower() not in goc]
+    moi = HASHTAG_GOC + cu
+    if moi != bai.get("hashtags"):
+        bai["hashtags"] = moi
+        kho.luu_bai(bai, "Thêm hashtag gốc #bhx #bachhoaxanh #KhuyenMai #LeNhan")
+
+
 def them_viec(loai, so=None, **tham_so):
     """loai: viet | sua | len_lich | lich_tuan"""
     if so is not None:
@@ -288,6 +301,8 @@ def _xu_ly(loai, so, tham_so):
         if bai and bai.get("trang_thai") != "cho_duyet":
             kho.doi_trang_thai(so, "loi", "Claude chưa viết xong: " + ghi_chu[:300])
             return False, ghi_chu
+        if bai:
+            them_hashtag_goc(bai)
         return ok, ghi_chu
     if loai == "danh_gia":
         truoc = (bai.get("danh_gia") or {}).get("luc")
