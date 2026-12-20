@@ -43,6 +43,13 @@ Bài BHX tham khảo thường có ảnh sẵn: **lấy chính ảnh đó làm �
 - Bài quán ngon, hậu trường: cần 2 đến 3 chi tiết thật từ Sếp (tên quán, món, giá, ảnh). Chưa có thì viết khung, đánh dấu `[CẦN SẾP XÁC NHẬN]`.
 - Sếp gửi poster/ghi chú khi yêu cầu sửa: ưu tiên thông tin của Sếp hơn nguồn web.
 
+## Bài Sếp gửi thêm (Sếp chốt 20/12/2026)
+Sếp gửi link / ảnh / nội dung vào nhóm Telegram hoặc ô "📨 Gửi bài đăng thêm" trên web → ứng dụng tạo bài `"nguon": "sep"`, nội dung Sếp gửi ở `noi_dung_sep`, ảnh Sếp gửi đã gắn làm `anh_nen` các slide đầu.
+- Link là bài fanpage/website BHX: mở đọc (chỉ đọc), lấy deal và ảnh có sẵn trong bài đó (ghi `anh_url`).
+- Slide có ảnh Sếp gửi: giữ nguyên ảnh, chỉ viết chữ. Thiếu slide thì thêm slide, ảnh theo mục "Lấy ảnh có sẵn".
+- Không theo lịch tuần, không sửa `ngay/gio/khung` (Sếp chọn giờ khi duyệt). Vẫn chạy đủ bộ lọc, kiểm chứng, 4 hashtag, chỉ An Giang, viết ngắn gọn.
+- Không ghi bài vào `lich/lich-tuan.md`; vẫn thêm 1 dòng vào `so-theo-doi.md`.
+
 ## Bước 3: Viết bài (theo `ho-so/ho-so-thuong-hieu.md`)
 Mỗi bài là 1 file `du-lieu/bai/<số>.json`, ứng dụng Na Daily đọc file này để hiện lịch, chi tiết và nút duyệt.
 - Nếu ứng dụng giao bài (lời nhắc có ghi số bài và đường dẫn file): sửa đúng file đó.

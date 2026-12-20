@@ -146,6 +146,10 @@ def prompt_viet(bai, yeu_cau_sua=None):
     duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
     p = ("Đọc CLAUDE.md và quy-trinh/hom-nay-dang-gi.md rồi làm đúng quy trình cho %s. "
          "File dữ liệu của bài là %s. " % (_mo_ta_bai(bai), duong))
+    if bai.get("nguon") == "sep" and not yeu_cau_sua:
+        p += ("ĐÂY LÀ BÀI SẾP GỬI THÊM (làm theo mục 'Bài Sếp gửi thêm' trong quy trình). Nội dung/link Sếp gửi: \"%s\". "
+              "Slide nào đã có anh_nen (ảnh Sếp gửi) thì GIỮ NGUYÊN ảnh, chỉ viết chữ cho slide đó. "
+              "Không cần theo lịch tuần, không sửa ngay/gio/khung. " % bai.get("noi_dung_sep", ""))
     if yeu_cau_sua:
         p += ("Đây là YÊU CẦU SỬA của Sếp, giữ phần còn lại, chỉ sửa theo ý này: \"%s\". " % yeu_cau_sua)
     p += ("Ghi kết quả bằng cách sửa file JSON đó theo mục 'Cấu trúc file bài' trong quy trình, "
@@ -199,6 +203,8 @@ def them_viec(loai, so=None, **tham_so):
             kho.doi_trang_thai(so, "dang_len_lich", "Giao Claude lên lịch")
         elif loai == "cap_nhat":
             kho.doi_trang_thai(so, "dang_len_lich", "Giao Claude cập nhật bài đã hẹn giờ")
+        elif loai == "dang_ngay":
+            kho.doi_trang_thai(so, "dang_len_lich", "Giao Claude đăng ngay")
         elif loai == "huy_lich":
             kho.doi_trang_thai(so, "dang_huy_lich", "Giao Claude huỷ lịch")
     _hang_doi.put((loai, so, tham_so))
@@ -213,6 +219,19 @@ def prompt_huy_lich(bai):
             "Xong cập nhật file JSON: len_lich = {\"tiktok\": \"da_huy\" hoặc \"khong_thay\" hoặc \"loi: lý do\", "
             "\"facebook\": ...}; trang_thai = \"cho_duyet\" nếu không còn lịch nào, ngược lại \"loi\". Trả lời ngắn từng trang."
             % (_mo_ta_bai(bai), bai.get("ngay"), bai.get("gio"), ", ".join(bai.get("trang", [])), duong))
+
+
+def prompt_dang_ngay(bai):
+    duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
+    anh = [os.path.join(kho.GOC, s["anh"]) for s in bai.get("slides", []) if s.get("anh")]
+    return ("Đọc CLAUDE.md và quy-trinh/dang-di.md (phần 'Đăng ngay bài Sếp gửi thêm'). Sếp ĐÃ DUYỆT và CHỌN ĐĂNG NGAY %s "
+            "lên các trang %s. Dùng trình duyệt Playwright (Chrome của Sếp, đã đăng nhập sẵn; mở tab mới, xong đóng tab đó, "
+            "không đụng tab khác). Ảnh slide theo thứ tự: %s. Caption lấy trong file %s. TikTok gắn nhạc nền như mục 'Nhạc nền'. "
+            "Bấm Đăng ngay (không hẹn giờ), mỗi trang đúng 1 lần; trước khi bấm, kiểm tra trang chưa có bài này để không đăng trùng. "
+            "Xong cập nhật file JSON: len_lich = {\"tiktok\": \"da_dang\" hoặc \"loi: lý do\", \"facebook\": ...}; "
+            "link_dang = {\"tiktok\": link bài, \"facebook\": link bài} nếu lấy được; trang_thai = \"da_dang\" nếu không lỗi, "
+            "ngược lại \"loi\". Ghi tên nhạc vào nhac_da_chon. Trả lời ngắn kết quả từng trang."
+            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), json.dumps(anh, ensure_ascii=False), duong))
 
 
 def prompt_cap_nhat(bai, cu):
@@ -326,6 +345,15 @@ def _xu_ly(loai, so, tham_so):
             kho.doi_trang_thai(so, "loi", "Huỷ lịch chưa xong: " + ghi_chu[:300])
             return False, ghi_chu
         return bool(bai) and bai.get("trang_thai") == "cho_duyet", ghi_chu
+    if loai == "dang_ngay":
+        ok, ghi_chu = _chay_claude(prompt_dang_ngay(bai), TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=1800)
+        if so in _da_dung:
+            _da_dung.discard(so)
+        bai = kho.doc_bai(so)
+        if bai and bai.get("trang_thai") == "dang_len_lich":
+            kho.doi_trang_thai(so, "loi", "Đăng ngay chưa xong: " + ghi_chu[:300])
+            return False, ghi_chu
+        return bool(bai) and bai.get("trang_thai") == "da_dang", ghi_chu
     if loai in ("len_lich", "cap_nhat"):
         nhac = prompt_len_lich(bai) if loai == "len_lich" else prompt_cap_nhat(bai, tham_so.get("cu") or {})
         ok, ghi_chu = _chay_claude(nhac, TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=1800)

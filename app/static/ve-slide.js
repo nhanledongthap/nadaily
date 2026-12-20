@@ -48,6 +48,13 @@ async function taoAnhSlide(b) {
     if (s.anh_nen) {
       const im = await taiAnh(anh(s.anh_nen)); const tl = Math.max(W / im.width, H / im.height);
       ctx.drawImage(im, (W - im.width * tl) / 2, (H - im.height * tl) / 2, im.width * tl, im.height * tl);
+      // Sếp 20/12: banner/poster khác khổ dọc thì không cắt chữ: nền mờ + ảnh đặt trọn ở giữa
+      if (Math.abs(im.width / im.height - W / H) > 0.12) {
+        ctx.save(); ctx.filter = "blur(28px) brightness(.75)"; ctx.drawImage(im, (W - im.width * tl) / 2 - 40, (H - im.height * tl) / 2 - 40, im.width * tl + 80, im.height * tl + 80); ctx.restore();
+        const vua = Math.min((W - 40) / im.width, (H - 420) / im.height);
+        const rw = im.width * vua, rh = im.height * vua;
+        ctx.drawImage(im, (W - rw) / 2, i === 0 ? 400 + (H - 500 - rh) / 2 : 110 + (H - 420 - rh) / 2, rw, rh);
+      }
     } else {
       veNenTrangTri(ctx, W, H, m, i);
     }

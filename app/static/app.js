@@ -85,6 +85,40 @@ function nutHang(b) {
   return `<div class="hang-nho">${n.join("")}</div>`;
 }
 
+// Bài Sếp gửi thêm (20/12): khi duyệt hỏi Đăng ngay hay Lên lịch
+async function duyetSep(b) {
+  let goiY = ""; try { const g = await api("/api/goi-y-gio", "POST", {}); if (g.ds && g.ds[0]) goiY = `${ddmm(g.ds[0][0])} ${g.ds[0][1]}`; } catch (e) {}
+  const nhap = prompt(`Duyệt bài Sếp gửi #${b.so}.\nGõ "ngay" để ĐĂNG NGAY lên TikTok + Facebook,\nhoặc gõ giờ hẹn dạng dd/mm hh:mm (vd ${goiY || "21/12 20:00"}):`, goiY);
+  if (nhap === null) return null;
+  if (/^\s*ngay\s*$/i.test(nhap)) return confirm(`Đăng NGAY bài #${b.so}?`) ? { cach: "ngay" } : null;
+  const m = nhap.trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s+(\d{1,2})[:h](\d{2})$/);
+  if (!m) { bao("Sếp gõ \"ngay\" hoặc dd/mm hh:mm giúp em nhé."); return null; }
+  const nam = m[3] ? +m[3] : new Date().getFullYear();
+  return { cach: "lich", ngay: `${nam}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`, gio: `${String(m[4]).padStart(2, "0")}:${m[5]}` };
+}
+async function duyetBai(so) {
+  const b = S.bai.find(x => x.so === so); let than = {};
+  if (b && b.nguon === "sep") { than = await duyetSep(b); if (!than) return; }
+  const r = await api(`/api/bai/${so}/duyet`, "POST", than); bao(r.tin || "Xong"); return taiLai();
+}
+function moGuiBai() {
+  S.moSo = null; S.dangSua = false; const ct = $("#chiTiet"); ct.classList.toggle("to", !localStorage.getItem("ctNho"));
+  ct.innerHTML = `<div class="ct-dau"><button class="nhe" data-ct="dong">✕</button><h3>➕ Gửi bài đăng thêm</h3></div>
+  <div class="ct-than"><p>Dán link bài fanpage/website, nội dung, hoặc chọn ảnh. Em viết thành bài slide rồi gửi Sếp duyệt (chọn Đăng ngay hoặc Lên lịch).</p>
+  <textarea id="noiDungSep" rows="6" placeholder="Link hoặc nội dung Sếp muốn đăng..."></textarea>
+  <p><label class="nhan-o">Ảnh (chọn nhiều được): <input type="file" id="anhSep" accept="image/*" multiple></label></p>
+  <button class="chinh" id="nutGuiSep">📨 Gửi cho Nhã Vy viết</button></div>`;
+  ct.classList.remove("an"); $("#nen").classList.remove("an");
+  $("#nutGuiSep").onclick = async () => {
+    const nut = $("#nutGuiSep"); const files = [...$("#anhSep").files].slice(0, 10); const noi_dung = $("#noiDungSep").value.trim();
+    if (!noi_dung && !files.length) return bao("Sếp dán link/nội dung hoặc chọn ảnh nhé.");
+    nut.disabled = true; nut.textContent = "Đang gửi…";
+    try { const anh = []; for (const f of files) anh.push({ ten: f.name, du_lieu: await docFile(f) });
+      const r = await api("/api/bai-sep", "POST", { noi_dung, anh }); bao(r.tin); await taiLai(); moChiTiet(r.bai.so);
+    } catch (e) { bao("Lỗi: " + e.message); nut.disabled = false; nut.textContent = "📨 Gửi cho Nhã Vy viết"; }
+  };
+}
+
 async function doiLich(b) {
   const cu = `${ddmm(b.ngay)} ${b.gio || ""}`.trim();
   const nhap = prompt(`Đổi giờ đăng bài #${b.so}.\nGõ ngày giờ mới dạng dd/mm hh:mm (vd 15/12 14:00):`, cu);
@@ -119,7 +153,7 @@ function nutTheoTT(b) {
   if (S.dangSua) return `<button class="chinh" data-ct="luu">💾 Lưu</button><button data-ct="huy">Huỷ</button>`;
   if (["nhap", "loi", "tu_choi"].includes(b.trang_thai)) n.push(`<button class="chinh" data-ct="viet">🤖 Nhờ Claude viết</button>`);
   if (b.trang_thai === "nhap" && (b.slides || []).length) n.push(`<button data-ct="gui-duyet">Gửi chờ duyệt</button>`);
-  if (["cho_duyet", "loi"].includes(b.trang_thai)) n.push(`<button class="chinh" data-ct="duyet">✅ Duyệt</button>`);
+  if (["cho_duyet", "loi"].includes(b.trang_thai)) n.push(`<button class="chinh" data-ct="duyet">${b.nguon === "sep" ? "✅ Duyệt (đăng ngay / lên lịch)" : "✅ Duyệt"}</button>`);
   if (["cho_duyet", "loi", "nhap"].includes(b.trang_thai) && (b.slides || []).length) n.push(`<button data-ct="yeu-cau-sua">✏️ Nhờ Claude sửa</button>`);
   if (["loi", "da_duyet"].includes(b.trang_thai)) n.push(`<button data-ct="len-lich">⏰ Lên lịch lại</button>`);
   if (["dang_len_lich", "dang_viet", "da_duyet"].includes(b.trang_thai)) n.push(`<button class="do" data-ct="dung">⛔ Dừng</button>`);
@@ -238,6 +272,7 @@ async function hanhDong(viec, el) {
     if (viec === "sua") { S.dangSua = true; return veChiTiet(b); }
     if (viec === "huy") { S.dangSua = false; return veChiTiet(b); }
     if (viec === "doi-lich") return doiLich(b);
+    if (viec === "duyet") return duyetBai(b.so);
     if (viec === "luu") { const moi = gomForm(b);
       if (["da_duyet", "da_len_lich"].includes(b.trang_thai)) moi.giu_duyet = confirm(b.trang_thai === "da_len_lich"
         ? "Bài đã hẹn giờ.\nOK: giữ duyệt, em vào TikTok/Facebook sửa bài đang chờ cho khớp.\nHuỷ: đưa bài về Chờ duyệt (lịch cũ trên nền tảng vẫn còn)."
@@ -270,7 +305,7 @@ document.addEventListener("click", async e => {
     } catch (er) { bao("Lỗi: " + er.message); } return; }
   const the = t.closest("[data-so]:not([data-viec])"); if (the && !t.closest("#chiTiet")) return moChiTiet(+the.dataset.so);
   const xem = t.closest("[data-xem]"); if (xem) return moChiTiet(+xem.dataset.xem);
-  const v = t.closest("[data-viec]"); if (v) { try { const r = await api(`/api/bai/${v.dataset.so}/${v.dataset.viec}`, "POST", {}); bao(r.tin || "Xong"); taiLai(); } catch (er) { bao("Lỗi: " + er.message); } return; }
+  const v = t.closest("[data-viec]"); if (v) { if (v.dataset.viec === "duyet") { try { await duyetBai(+v.dataset.so); } catch (er) { bao("Lỗi: " + er.message); } return; } try { const r = await api(`/api/bai/${v.dataset.so}/${v.dataset.viec}`, "POST", {}); bao(r.tin || "Xong"); taiLai(); } catch (er) { bao("Lỗi: " + er.message); } return; }
   const ct = t.closest("[data-ct]"); if (ct) return hanhDong(ct.dataset.ct, ct);
   const trong = t.closest(".o-lich.trong"); if (trong) { const chu = prompt("Chủ đề bài mới (để trống: Claude tự chọn theo lịch):", ""); if (chu === null) return; const b = await api("/api/bai", "POST", { ngay: trong.dataset.ngay, khung: trong.dataset.khung, chu_de: chu }); await taiLai(); return moChiTiet(b.so); }
   if (t.id === "nen") return dongChiTiet();
@@ -286,6 +321,7 @@ $("#chonTrang").onchange = ve; $("#locTrangThai").onchange = veDanhSach; $("#loc
 $("#tuanTruoc").onclick = () => { S.thuHai.setDate(S.thuHai.getDate() - 7); veLich(); };
 $("#tuanSau").onclick = () => { S.thuHai.setDate(S.thuHai.getDate() + 7); veLich(); };
 $("#tuanNay").onclick = () => { S.thuHai = dauTuan(new Date()); veLich(); };
+if ($("#nutGuiSep0")) $("#nutGuiSep0").onclick = moGuiBai;
 $("#nutBaiMoi").onclick = async () => { const h = new Date(); const b = await api("/api/bai", "POST", { ngay: iso(h), khung: h.getHours() < 6 ? "sang" : "chieu", chu_de: "" }); await taiLai(); moChiTiet(b.so); S.dangSua = true; veChiTiet(S.bai.find(x => x.so === b.so)); };
 $("#nutLichTuan").onclick = async () => { const d = dauTuan(new Date()); d.setDate(d.getDate() + 7); if (!confirm(`Nhờ Claude lập lịch 14 bài cho tuần từ ${ddmm(iso(d))}?`)) return; const r = await api("/api/lich-tuan", "POST", { tu_ngay: iso(d) }); bao(r.tin); };
 if ($("#nutChrome")) $("#nutChrome").onclick = async () => { if (!confirm("Mở Chrome riêng của ứng dụng để Sếp đăng nhập TikTok và Facebook (chỉ cần làm 1 lần). Đăng nhập xong thì đóng cửa sổ Chrome đó lại.")) return; try { await api("/api/dang-nhap-chrome", "POST", {}); } catch (e) { bao("Lỗi: " + e.message); } };

@@ -17,6 +17,7 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import claude_chay  # noqa: E402
+import bai_sep  # noqa: E402
 import kho  # noqa: E402
 import telegram_bot  # noqa: E402
 
@@ -47,6 +48,12 @@ def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
         kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
         tb_telegram(("⏰ Bài #%s đã hẹn giờ %s %s. %s" if ok else "⚠️ Bài #%s lên lịch chưa được (%s %s). %s")
                     % (so, bai.get("ngay"), bai.get("gio"), kq or ghi_chu[:400]))
+    elif loai == "dang_ngay":
+        bai = kho.doc_bai(so) or {}
+        kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
+        link = " ".join((bai.get("link_dang") or {}).values()) if isinstance(bai.get("link_dang"), dict) else ""
+        tb_telegram(("🚀 Bài #%s đã đăng. %s %s" if ok else "⚠️ Bài #%s đăng ngay chưa được. %s %s")
+                    % (so, kq or ghi_chu[:400], link))
     elif loai == "cap_nhat":
         bai = kho.doc_bai(so) or {}
         kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
@@ -263,6 +270,21 @@ class XuLy(BaseHTTPRequestHandler):
         if p == "/api/bai":
             bai = kho.tao_bai(than.get("ngay"), than.get("khung", "sang"), than.get("chu_de", ""), than.get("loai", "CS"))
             return self._tra(200, bai)
+        if p == "/api/bai-sep":
+            # Sếp gửi bài thêm từ web: nội dung/link + ảnh (base64)
+            ds = []
+            for a in (than.get("anh") or [])[:10]:
+                du_lieu = a.get("du_lieu", "")
+                if "," in du_lieu:
+                    du_lieu = du_lieu.split(",", 1)[1]
+                duoi = (a.get("ten", "").rsplit(".", 1)[-1] if "." in a.get("ten", "") else "jpg")[:5]
+                ds.append((base64.b64decode(du_lieu), duoi))
+            if not (than.get("noi_dung") or "").strip() and not ds:
+                return self._tra(400, {"loi": "Sếp nhập nội dung/link hoặc chọn ảnh"})
+            bai = bai_sep.tao_bai(than.get("noi_dung", ""), ds)
+            return self._tra(200, {"bai": bai, "tin": "Em đang viết bài #%d từ nội dung Sếp gửi, xong sẽ gửi Sếp duyệt." % bai["so"]})
+        if p == "/api/goi-y-gio":
+            return self._tra(200, {"ds": bai_sep.goi_y_gio(6)})
         if p == "/api/lich-tuan":
             claude_chay.them_viec("lich_tuan", tu_ngay=than["tu_ngay"])
             return self._tra(200, {"ok": True, "tin": "Đang lập lịch tuần, vài phút sau tải lại trang."})
@@ -280,6 +302,10 @@ class XuLy(BaseHTTPRequestHandler):
         if not bai:
             return self._tra(404, {"loi": "không có bài"})
         if viec == "duyet":
+            if bai.get("nguon") == "sep" and than.get("cach") in ("ngay", "lich"):
+                return self._tra(200, {"tin": bai_sep.duyet(so, than["cach"], than.get("ngay"), than.get("gio")), "bai": kho.doc_bai(so)})
+            if bai.get("nguon") == "sep":
+                return self._tra(400, {"loi": "Bài Sếp gửi: chọn Đăng ngay hoặc Lên lịch"})
             return self._tra(200, {"tin": telegram_bot.duyet_bai(so), "bai": kho.doc_bai(so)})
         if viec == "gui-duyet":
             return self._tra(200, {"bai": kho.doi_trang_thai(so, "cho_duyet", "Gửi chờ duyệt")})

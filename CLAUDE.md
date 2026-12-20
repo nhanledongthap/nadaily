@@ -33,6 +33,7 @@ Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đ�
 - Chỉ gắn thẻ/hashtag/địa điểm thuộc **An Giang** (Sếp chốt 20/12).
 - Không bịa giá, hạn khuyến mãi, thành phần, công dụng. Thiếu thông tin thì hỏi Sếp hoặc ghi `[CẦN SẾP XÁC NHẬN]`.
 - Không đăng bài Sếp chưa duyệt. Bài đã duyệt chỉ đưa lên bằng chức năng **Lên lịch / Hẹn giờ** của nền tảng, đúng giờ trong lịch; không bấm Đăng ngay.
+- Ngoại lệ (Sếp chốt 20/12): **bài Sếp gửi thêm** (`"nguon": "sep"`), khi duyệt Sếp chọn **Đăng ngay** hoặc **Lên lịch** giờ Sếp chọn. Chỉ bấm Đăng ngay khi bài có `"cach_dang": "ngay"` do Sếp chọn. Bài theo lịch vẫn như cũ; 1 ngày có thể 3–4 bài.
 - Bài viết lưu ở `du-lieu/bai/<số>.json` (cấu trúc trong `quy-trinh/hom-nay-dang-gi.md`). Thư mục `bai-viet/` cũ không dùng nữa.
 
 ## Ứng dụng Na Daily (`app/`)

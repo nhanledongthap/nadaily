@@ -33,6 +33,12 @@ Khi Sếp bấm **Duyệt** trong ứng dụng hoặc trên Telegram, ứng dụ
 4. Ghi kết quả vào file bài: `len_lich` cho từng trang và `trang_thai` (`da_len_lich` hoặc `loi`).
 5. Ảnh chưa có (slide không có trường `anh`) → không lên lịch, ghi `loi: chưa có ảnh slide, Sếp bấm Tạo ảnh slide`.
 
+## Đăng ngay bài Sếp gửi thêm (Sếp chốt 20/12/2026)
+Chỉ dùng cho bài có `"nguon": "sep"` và `"cach_dang": "ngay"` (Sếp đã bấm Đăng ngay khi duyệt).
+- Làm như phần Lên lịch, nhưng ở bước cuối chọn **Đăng / Post ngay**, không hẹn giờ. TikTok gắn nhạc như mục Nhạc nền.
+- Trước khi bấm, xem trang đã có bài này chưa (cùng caption trong 1 giờ qua) để không đăng 2 lần. Mỗi trang đúng 1 lần.
+- Đăng xong lấy link bài ghi vào `link_dang`, `trang_thai` = `da_dang`. Lỗi trang nào ghi `loi: lý do` cho trang đó.
+
 ## Nhạc nền (Sếp yêu cầu 13/12/2026)
 - **TikTok:** mọi bài ảnh đều gắn nhạc nền khi Lên lịch. Trong trình soạn bài của TikTok Studio, mở mục **Âm thanh / Thêm âm thanh**, chọn trong thư viện **Âm thanh thương mại** (Commercial Music Library, được phép dùng cho nội dung bán hàng, gắn link tiếp thị):
   - **Không lời** (instrumental), tiết tấu vui, sáng, hợp đi chợ / deal: pop nhẹ, lo-fi, acoustic, ukulele, upbeat. Tránh nhạc buồn, nhạc có lời, nhạc trend có bản quyền.

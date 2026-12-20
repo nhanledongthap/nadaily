@@ -10,6 +10,7 @@ import unicodedata
 import urllib.request
 import uuid
 
+import bai_sep
 import claude_chay
 import kho
 import ve_anh
@@ -29,6 +30,7 @@ HUONG_DAN = """Na Daily nghe lệnh ạ. Sếp tag @{ten} rồi gõ:
 • huỷ lịch 12 : gỡ bài 12 đã hẹn giờ trên TikTok/Facebook
 • đã đăng 12 : đánh dấu đã đăng
 • lịch tuần sau : em lập lịch 14 bài tuần tới
+📨 Bài Sếp muốn đăng thêm: gửi link, ảnh hoặc "đăng thêm <nội dung>" vào nhóm (không cần tag). Em viết thành bài rồi hỏi Sếp Đăng ngay hay Lên lịch.
 🖼 Ảnh và chữ slide (không cần mở máy):
 • gửi ảnh, chú thích "15" : gắn ảnh vào slide trống kế tiếp của bài 15 ("15 2" = slide 2)
 • ảnh 15 : các ảnh Sếp gửi sau đó lần lượt thành nền slide 1, 2, 3...
@@ -54,6 +56,10 @@ class BotNaDaily(object):
         self.sua_gan_nhat = None  # (chat_id, số bài, thời điểm): tin kế tiếp của Sếp trong 10 phút là nội dung sửa
         self.dang_nhan_anh = None  # (chat_id, số bài, slide kế tiếp hoặc None, thời điểm)
         self.nhom_anh = {}  # media_group_id -> [số bài, slide kế tiếp hoặc None]
+        # Bài Sếp gửi thêm (20/12): gom link/ảnh/nội dung trong GOM_GIAY giây thành 1 bài
+        self.gom = {}  # chat_id -> {"chu": [], "anh": [(bytes, duoi)], "hen": Timer, "msg_id": id}
+        self.khoa_gom = threading.Lock()
+        self.cho_gio = {}  # message_id tin hỏi giờ đăng -> số bài
 
     # ---------- gọi API ----------
     def api(self, phuong_thuc, **tham_so):
@@ -127,6 +133,55 @@ class BotNaDaily(object):
         with urllib.request.urlopen(url, timeout=120) as r:
             return r.read(), os.path.splitext(f["file_path"])[1].lstrip(".").lower() or "jpg"
 
+    # ---------- bài Sếp gửi thêm ----------
+    GOM_GIAY = 40
+
+    def gom_bai(self, chat_id, msg_id, chu="", anh=None):
+        with self.khoa_gom:
+            g = self.gom.get(chat_id)
+            moi = g is None
+            if moi:
+                g = self.gom[chat_id] = {"chu": [], "anh": [], "hen": None, "msg_id": msg_id}
+            if chu:
+                g["chu"].append(chu)
+            if anh:
+                g["anh"].append(anh)
+            if g["hen"]:
+                g["hen"].cancel()
+            g["hen"] = threading.Timer(self.GOM_GIAY, self.xong_gom, args=(chat_id,))
+            g["hen"].daemon = True
+            g["hen"].start()
+        if moi:
+            self.gui(chat_id, "📥 Em nhận bài Sếp gửi thêm. Sếp gửi tiếp ảnh/nội dung trong %d giây nữa thì em gom chung 1 bài."
+                     % self.GOM_GIAY, tra_loi=msg_id)
+
+    def xong_gom(self, chat_id):
+        with self.khoa_gom:
+            g = self.gom.pop(chat_id, None)
+        if not g:
+            return
+        try:
+            bai = bai_sep.tao_bai("\n".join(g["chu"]), g["anh"])
+            self.gui(chat_id, "✍️ Em đang viết bài #%d từ %s Sếp gửi. Xong em gửi Sếp duyệt (chọn Đăng ngay hoặc Lên lịch)."
+                     % (bai["so"], " + ".join(x for x in (("%d ảnh" % len(g["anh"])) if g["anh"] else "",
+                                                          "nội dung" if g["chu"] else "") if x)))
+        except Exception as e:  # noqa: BLE001
+            kho.ghi_nhat_ky("telegram.log", "tạo bài Sếp gửi lỗi: %s" % e)
+            self.gui(chat_id, "⚠️ Em chưa tạo được bài từ nội dung Sếp gửi: %s" % e)
+
+    def hoi_cach_dang(self, chat_id, so):
+        """Bài Sếp gửi thêm: khi duyệt hỏi Đăng ngay hay Lên lịch."""
+        self.gui(chat_id, "Bài #%d: Sếp muốn đăng thế nào ạ?" % so, nut={"inline_keyboard": [
+            [{"text": "🚀 Đăng ngay", "callback_data": "dangngay:%d" % so},
+             {"text": "🕒 Lên lịch", "callback_data": "lenlich:%d" % so}]]})
+
+    def hoi_gio(self, chat_id, so):
+        hang = [[{"text": "⏰ %s %s" % ("%s/%s" % (ng[8:10], ng[5:7]), g),
+                  "callback_data": "hen:%d:%s%s" % (so, ng.replace("-", ""), g.replace(":", ""))}]
+                for ng, g in bai_sep.goi_y_gio(4)]
+        hang.append([{"text": "✍️ Giờ khác", "callback_data": "giokhac:%d" % so}])
+        self.gui(chat_id, "Hẹn giờ đăng bài #%d lúc nào ạ?" % so, nut={"inline_keyboard": hang})
+
     # ---------- ảnh và chữ slide qua Telegram ----------
     @staticmethod
     def gan_anh(so, vi_tri, du_lieu, duoi):
@@ -152,8 +207,9 @@ class BotNaDaily(object):
 
     def nhan_anh(self, m):
         chat_id = m["chat"]["id"]
-        chu = re.sub(r"@\w+", "", m.get("caption") or "")
-        so_trong_chu = [int(x) for x in re.findall(r"\d+", chu)]
+        chu = re.sub(r"@\w+", "", m.get("caption") or "").strip()
+        # Chú thích chỉ là số ("15" / "#15 2") thì là ảnh cho bài có sẵn; chú thích là nội dung thì là bài Sếp gửi thêm
+        so_trong_chu = [int(x) for x in re.findall(r"\d+", chu)] if re.match(r"^#?\d+(\s+\d+)?$", chu) else []
         mg = m.get("media_group_id")
         tra_loi = m.get("reply_to_message") or {}
         so = vi_tri = None
@@ -167,12 +223,9 @@ class BotNaDaily(object):
         elif self.dang_nhan_anh and self.dang_nhan_anh[0] == chat_id and time.time() - self.dang_nhan_anh[3] < 1800:
             so, vi_tri = self.dang_nhan_anh[1], self.dang_nhan_anh[2]
         if so is None:
-            if not mg or mg not in self.nhom_anh:
-                if mg:
-                    self.nhom_anh[mg] = (None, None)
-                self.gui(chat_id, "Ảnh này cho bài số mấy ạ? Sếp gửi lại kèm chú thích số bài, ví dụ \"15\" "
-                                  "(hoặc \"15 2\" cho slide 2). Hoặc gõ \"@%s ảnh 15\" rồi gửi ảnh." % self.ten,
-                         tra_loi=m["message_id"])
+            # Ảnh không gắn với bài nào: Sếp gửi bài thêm, gom làm bài mới
+            file_id = m["photo"][-1]["file_id"] if m.get("photo") else m["document"]["file_id"]
+            self.gom_bai(chat_id, m["message_id"], chu=chu, anh=self.tai_file(file_id))
             return
         if kho.doc_bai(so) is None:
             return self.gui(chat_id, "Không có bài #%d." % so, tra_loi=m["message_id"])
@@ -210,7 +263,12 @@ class BotNaDaily(object):
     def nut_bai(bai):
         so = bai["so"]
         hang = []
-        if bai.get("trang_thai") in ("cho_duyet", "loi", "nhap"):
+        if bai.get("trang_thai") in ("cho_duyet", "loi", "nhap") and bai.get("nguon") == "sep":
+            hang.append([{"text": "🚀 Đăng ngay", "callback_data": "dangngay:%d" % so},
+                         {"text": "🕒 Lên lịch", "callback_data": "lenlich:%d" % so}])
+            hang.append([{"text": "✏️ Sửa", "callback_data": "sua:%d" % so},
+                         {"text": "❌ Từ chối", "callback_data": "tuchoi:%d" % so}])
+        elif bai.get("trang_thai") in ("cho_duyet", "loi", "nhap"):
             hang.append([{"text": "✅ Duyệt", "callback_data": "duyet:%d" % so},
                          {"text": "✏️ Sửa", "callback_data": "sua:%d" % so},
                          {"text": "❌ Từ chối", "callback_data": "tuchoi:%d" % so}])
@@ -381,6 +439,8 @@ class BotNaDaily(object):
         if k.startswith("bai"):
             return self.gui_bai(chat_id, bai)
         if k.startswith("duyet"):
+            if bai.get("nguon") == "sep":
+                return self.hoi_cach_dang(chat_id, so)
             return self.gui(chat_id, duyet_bai(so), tra_loi=msg_id)
         if k.startswith("sua"):
             y = re.sub(r"^\S+\s*\d+\s*", "", chu).strip()
@@ -428,16 +488,46 @@ class BotNaDaily(object):
             return self.gui(chat_id, "Đã ghi nhận bài #%d đã đăng." % so, tra_loi=msg_id)
         return self.gui(chat_id, "Em chưa hiểu lệnh. " + HUONG_DAN.format(ten=self.ten))
 
+    def nhan_gio(self, chat_id, so, chu, msg_id):
+        now = datetime.datetime.now()
+        mm = re.search(r"(?:(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\s+)?(\d{1,2})[:h](\d{2})", chu)
+        if not mm:
+            m = self.gui(chat_id, "Em chưa hiểu giờ. Sếp trả lời lại, ví dụ \"20:30\" hoặc \"21/12 09:00\".", ep_tra_loi=True)
+            self.cho_gio[m["message_id"]] = so
+            return
+        d, th, nam, h, p = mm.groups()
+        ngay = datetime.date(int(nam or now.year), int(th), int(d)) if d else now.date()
+        self.gui(chat_id, bai_sep.duyet(so, "lich", ngay.isoformat(), "%02d:%s" % (int(h), p)), tra_loi=msg_id)
+
     def lam_nut(self, cb):
         chat_id = cb["message"]["chat"]["id"]
         nguoi_id = cb["from"]["id"]
         self.api("answerCallbackQuery", callback_query_id=cb["id"])
         if not self.duoc_phep(chat_id, nguoi_id):
             return
-        viec, so = cb["data"].split(":")
-        so = int(so)
+        phan = cb["data"].split(":")
+        viec, so = phan[0], int(phan[1])
         if viec == "duyet":
+            if (kho.doc_bai(so) or {}).get("nguon") == "sep":
+                return self.hoi_cach_dang(chat_id, so)
             self.gui(chat_id, duyet_bai(so))
+        elif viec == "dangngay":
+            self.gui(chat_id, "Đăng NGAY bài #%d lên TikTok và Facebook?" % so, nut={"inline_keyboard": [[
+                {"text": "🚀 Đúng, đăng ngay", "callback_data": "dangngayok:%d" % so},
+                {"text": "Thôi", "callback_data": "thoidang:%d" % so}]]})
+        elif viec == "dangngayok":
+            self.gui(chat_id, bai_sep.duyet(so, "ngay"))
+        elif viec == "thoidang":
+            self.gui(chat_id, "Dạ, bài #%d vẫn chờ Sếp duyệt." % so)
+        elif viec == "lenlich":
+            self.hoi_gio(chat_id, so)
+        elif viec == "hen" and len(phan) > 2 and re.match(r"^\d{12}$", phan[2]):
+            t = phan[2]
+            self.gui(chat_id, bai_sep.duyet(so, "lich", "%s-%s-%s" % (t[:4], t[4:6], t[6:8]), "%s:%s" % (t[8:10], t[10:12])))
+        elif viec == "giokhac":
+            m = self.gui(chat_id, "Bài #%d: Sếp trả lời tin này, ghi giờ đăng, ví dụ \"20:30\" (hôm nay) hoặc \"21/12 09:00\"." % so,
+                         ep_tra_loi=True)
+            self.cho_gio[m["message_id"]] = so
         elif viec == "sua":
             m = self.gui(chat_id, "Sửa bài #%d: Sếp trả lời tin này, ghi điều cần sửa." % so, ep_tra_loi=True)
             self.cho_sua[m["message_id"]] = so
@@ -486,6 +576,17 @@ class BotNaDaily(object):
                         if not chu:
                             continue
                         tra_loi = (m.get("reply_to_message") or {}).get("message_id")
+                        cho_phep = self.duoc_phep(m["chat"]["id"], (m.get("from") or {}).get("id"))
+                        if cho_phep and tra_loi in self.cho_gio:
+                            self.nhan_gio(m["chat"]["id"], self.cho_gio.pop(tra_loi), chu, m["message_id"])
+                            continue
+                        k_tin = bo_dau(re.sub(r"@\w+", "", chu)).lstrip("/")
+                        la_bai_them = k_tin.startswith("dang them") or k_tin.startswith("bai moi")
+                        if cho_phep and tra_loi not in self.cho_sua and (la_bai_them or (
+                                re.search(r"https?://", chu) and not re.match(r"^(sua|nhac|chu|them slide)\b", k_tin))):
+                            noi_dung = re.sub(r"^\s*(@\w+\s*)?/?(đăng thêm|dang them|bài mới|bai moi)\s*:?", "", chu, flags=re.I).strip()
+                            self.gom_bai(m["chat"]["id"], m["message_id"], chu=noi_dung)
+                            continue
                         nhac_bot = ("@" + self.ten.lower()) in chu.lower() or chu.startswith("/") \
                             or m["chat"]["type"] == "private" or tra_loi in self.cho_sua
                         sg = self.sua_gan_nhat
