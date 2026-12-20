@@ -35,7 +35,8 @@ Bài BHX tham khảo thường có ảnh sẵn: **lấy chính ảnh đó làm �
 - Cách lấy link ảnh: trong Playwright, mở đúng bài fanpage hoặc trang khuyến mãi/sản phẩm, đọc `src` của ảnh poster/sản phẩm (vd `browser_evaluate` lấy `document.images`, chọn ảnh lớn nhất của bài đó). Chỉ đọc, không tải gì khác.
 - Chỉ dùng link `https://` của BHX/MWG (`bachhoaxanh.com`, `*.tgdd.vn`) hoặc ảnh của fanpage BHX (`*.fbcdn.net`). Không lấy ảnh từ trang khác.
 - Slide 1 ưu tiên poster chương trình; slide sản phẩm dùng ảnh sản phẩm trên bachhoaxanh.com. Một ảnh có thể dùng cho nhiều slide nếu hợp.
-- Bài không có ảnh tham khảo (hậu trường, mẹo...) thì để trống `anh_url`: ứng dụng tự vẽ ảnh theo nội dung với bộ màu đổi theo từng bài (không còn nền xanh mặc định).
+- **Sếp chốt 20/12 17h: MỌI slide phải có ảnh thật của BHX** (mẫu chuẩn: bài #19, poster fanpage + ảnh sản phẩm website). Bài chia sẻ (mẹo, chọn rau củ, hậu trường...) cũng tìm ảnh thật: ảnh sản phẩm/ngành hàng liên quan trên bachhoaxanh.com (rau củ, thịt cá, hoá phẩm...), ảnh cửa hàng/nhân viên/quầy kệ trong bài fanpage BHX. Mỗi slide một ảnh khác nhau nếu được.
+- Chỉ khi tìm hết cả 2 nguồn mà không có ảnh hợp thì mới để trống `anh_url` (ứng dụng vẽ nền màu), và ghi rõ trong `kiem_chung` slide nào thiếu ảnh để Sếp gửi ảnh.
 - Không ghi đè `anh_nen` Sếp đã tự tải lên. Sếp muốn đổi ảnh thì mở bài trên web → Sửa tay → chọn ảnh nền → Tạo ảnh slide.
 
 ### Bài khác
