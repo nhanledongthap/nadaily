@@ -167,6 +167,46 @@ class XuLy(BaseHTTPRequestHandler):
         with open(duong, "rb") as f:
             self._tra(200, loai=mimetypes.guess_type(duong)[0] or "application/octet-stream", than=f.read())
 
+    def _file_doan(self, duong):
+        """Gửi file lớn (video) theo từng đoạn, hỗ trợ Range để Safari/iPhone phát được."""
+        if not os.path.isfile(duong):
+            return self._tra(404, {"loi": "không thấy"})
+        tong = os.path.getsize(duong)
+        dau, cuoi = 0, tong - 1
+        m = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                dau = int(m.group(1))
+                if m.group(2):
+                    cuoi = min(int(m.group(2)), tong - 1)
+            else:
+                dau = max(0, tong - int(m.group(2)))
+            if dau > cuoi:
+                self.send_response(416)
+                self.send_header("Content-Range", "bytes */%d" % tong)
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (dau, cuoi, tong))
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", mimetypes.guess_type(duong)[0] or "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(cuoi - dau + 1))
+        self.end_headers()
+        with open(duong, "rb") as f:
+            f.seek(dau)
+            con = cuoi - dau + 1
+            while con > 0:
+                khoi = f.read(min(1024 * 1024, con))
+                if not khoi:
+                    break
+                try:
+                    self.wfile.write(khoi)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
+                con -= len(khoi)
+
     @staticmethod
     def _ten_hop_le(ten):
         # Máy này, hoặc link riêng Tailscale của Sếp (*.ts.net, chỉ thiết bị của Sếp vào được)
@@ -192,6 +232,12 @@ class XuLy(BaseHTTPRequestHandler):
         if p.startswith("/static/"):
             ten = os.path.basename(p)
             return self._file(os.path.join(TINH, ten))
+        if p.startswith("/du-lieu/video/"):
+            import video
+            duong = os.path.realpath(os.path.join(kho.GOC, p.lstrip("/")))
+            if not duong.startswith(os.path.realpath(video.THU_MUC_VIDEO) + os.sep):
+                return self._tra(403, {"loi": "cấm"})
+            return self._file_doan(duong)
         if p.startswith("/du-lieu/anh/"):
             duong = os.path.realpath(os.path.join(kho.GOC, p.lstrip("/")))
             if not duong.startswith(os.path.realpath(kho.THU_MUC_ANH) + os.sep):
@@ -266,6 +312,22 @@ class XuLy(BaseHTTPRequestHandler):
         if not self._chi_cho_may_nay():
             return self._tra(403, {"loi": "chỉ dùng trên máy này"})
         p = urlparse(self.path).path
+        m_video = re.match(r"^/api/bai/(\d+)/video$", p)
+        if m_video:
+            # Web gửi file video (thân là nguyên file, không phải JSON)
+            import video
+            so = int(m_video.group(1))
+            bai = kho.doc_bai(so)
+            if bai is None or bai.get("nguon") != "sep":
+                return self._tra(404, {"loi": "không có bài Sếp gửi #%d" % so})
+            ten = unquote(self.headers.get("X-Ten-File") or "video.mp4")
+            duoi = ten.rsplit(".", 1)[-1] if "." in ten else "mp4"
+            try:
+                video.luu_video_tu_dong(so, self.rfile, int(self.headers.get("Content-Length") or 0), duoi)
+            except ValueError as e:
+                return self._tra(400, {"loi": str(e)})
+            bai_sep.bat_dau_viet(so)
+            return self._tra(200, {"bai": kho.doc_bai(so), "tin": "Em nhận video rồi, đang xem video và viết bài #%d, xong gửi Sếp duyệt." % so})
         than = self._doc_than()
         if p == "/api/bai":
             bai = kho.tao_bai(than.get("ngay"), than.get("khung", "sang"), than.get("chu_de", ""), than.get("loai", "CS"))
@@ -279,9 +341,10 @@ class XuLy(BaseHTTPRequestHandler):
                     du_lieu = du_lieu.split(",", 1)[1]
                 duoi = (a.get("ten", "").rsplit(".", 1)[-1] if "." in a.get("ten", "") else "jpg")[:5]
                 ds.append((base64.b64decode(du_lieu), duoi))
-            if not (than.get("noi_dung") or "").strip() and not ds:
-                return self._tra(400, {"loi": "Sếp nhập nội dung/link hoặc chọn ảnh"})
-            bai = bai_sep.tao_bai(than.get("noi_dung", ""), ds)
+            cho_video = bool(than.get("cho_video"))
+            if not (than.get("noi_dung") or "").strip() and not ds and not cho_video:
+                return self._tra(400, {"loi": "Sếp nhập nội dung/link hoặc chọn ảnh/video"})
+            bai = bai_sep.tao_bai(than.get("noi_dung", ""), ds, cho_video=cho_video)
             return self._tra(200, {"bai": bai, "tin": "Em đang viết bài #%d từ nội dung Sếp gửi, xong sẽ gửi Sếp duyệt." % bai["so"]})
         if p == "/api/goi-y-gio":
             return self._tra(200, {"ds": bai_sep.goi_y_gio(6)})

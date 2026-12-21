@@ -39,6 +39,13 @@ Chỉ dùng cho bài có `"nguon": "sep"` và `"cach_dang": "ngay"` (Sếp đã 
 - Trước khi bấm, xem trang đã có bài này chưa (cùng caption trong 1 giờ qua) để không đăng 2 lần. Mỗi trang đúng 1 lần.
 - Đăng xong lấy link bài ghi vào `link_dang`, `trang_thai` = `da_dang`. Lỗi trang nào ghi `loi: lý do` cho trang đó.
 
+## Bài video (Sếp chốt 21/12/2026)
+Bài có `"dang": "video"` và trường `video`:
+- Tải lên đúng 1 file video (đường dẫn tuyệt đối trong lời nhắc), không dùng ảnh slide.
+- **TikTok:** đăng dạng video, **giữ âm thanh gốc**, không gắn nhạc nền (bỏ qua mục Nhạc nền). Có link affiliate thì vẫn bật Tiết lộ nội dung thương mại như bài ảnh.
+- **Facebook:** tạo bài có video trên trang cá nhân. Nếu chỉ có lựa chọn Thước phim (Reels) thì dùng Thước phim. Lên lịch / Đăng ngay như bài ảnh.
+- Video lớn tải lên lâu: chờ thanh tải lên chạy xong mới bấm Lên lịch / Đăng.
+
 ## Nhạc nền (Sếp yêu cầu 13/12/2026)
 - **TikTok:** mọi bài ảnh đều gắn nhạc nền khi Lên lịch. Trong trình soạn bài của TikTok Studio, mở mục **Âm thanh / Thêm âm thanh**, chọn trong thư viện **Âm thanh thương mại** (Commercial Music Library, được phép dùng cho nội dung bán hàng, gắn link tiếp thị):
   - **Không lời** (instrumental), tiết tấu vui, sáng, hợp đi chợ / deal: pop nhẹ, lo-fi, acoustic, ukulele, upbeat. Tránh nhạc buồn, nhạc có lời, nhạc trend có bản quyền.

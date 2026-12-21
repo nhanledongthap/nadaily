@@ -30,7 +30,7 @@ HUONG_DAN = """Na Daily nghe lệnh ạ. Sếp tag @{ten} rồi gõ:
 • huỷ lịch 12 : gỡ bài 12 đã hẹn giờ trên TikTok/Facebook
 • đã đăng 12 : đánh dấu đã đăng
 • lịch tuần sau : em lập lịch 14 bài tuần tới
-📨 Bài Sếp muốn đăng thêm: gửi link, ảnh hoặc "đăng thêm <nội dung>" vào nhóm (không cần tag). Em viết thành bài rồi hỏi Sếp Đăng ngay hay Lên lịch.
+📨 Bài Sếp muốn đăng thêm: gửi link, ảnh, video (dưới 20MB) hoặc "đăng thêm <nội dung>" vào nhóm (không cần tag). Có video thì em đăng nguyên video; link có clip thì em tự tải. Em viết thành bài rồi hỏi Sếp Đăng ngay hay Lên lịch.
 🖼 Ảnh và chữ slide (không cần mở máy):
 • gửi ảnh, chú thích "15" : gắn ảnh vào slide trống kế tiếp của bài 15 ("15 2" = slide 2)
 • ảnh 15 : các ảnh Sếp gửi sau đó lần lượt thành nền slide 1, 2, 3...
@@ -136,16 +136,18 @@ class BotNaDaily(object):
     # ---------- bài Sếp gửi thêm ----------
     GOM_GIAY = 40
 
-    def gom_bai(self, chat_id, msg_id, chu="", anh=None):
+    def gom_bai(self, chat_id, msg_id, chu="", anh=None, video=None):
         with self.khoa_gom:
             g = self.gom.get(chat_id)
             moi = g is None
             if moi:
-                g = self.gom[chat_id] = {"chu": [], "anh": [], "hen": None, "msg_id": msg_id}
+                g = self.gom[chat_id] = {"chu": [], "anh": [], "video": [], "hen": None, "msg_id": msg_id}
             if chu:
                 g["chu"].append(chu)
             if anh:
                 g["anh"].append(anh)
+            if video:
+                g["video"].append(video)
             if g["hen"]:
                 g["hen"].cancel()
             g["hen"] = threading.Timer(self.GOM_GIAY, self.xong_gom, args=(chat_id,))
@@ -161,9 +163,10 @@ class BotNaDaily(object):
         if not g:
             return
         try:
-            bai = bai_sep.tao_bai("\n".join(g["chu"]), g["anh"])
+            bai = bai_sep.tao_bai("\n".join(g["chu"]), g["anh"], ds_video=g["video"])
             self.gui(chat_id, "✍️ Em đang viết bài #%d từ %s Sếp gửi. Xong em gửi Sếp duyệt (chọn Đăng ngay hoặc Lên lịch)."
-                     % (bai["so"], " + ".join(x for x in (("%d ảnh" % len(g["anh"])) if g["anh"] else "",
+                     % (bai["so"], " + ".join(x for x in ("video" if g["video"] else "",
+                                                          ("%d ảnh" % len(g["anh"])) if g["anh"] else "",
                                                           "nội dung" if g["chu"] else "") if x)))
         except Exception as e:  # noqa: BLE001
             kho.ghi_nhat_ky("telegram.log", "tạo bài Sếp gửi lỗi: %s" % e)
@@ -246,6 +249,24 @@ class BotNaDaily(object):
         self.gui(chat_id, "🖼 Đã gắn ảnh vào slide %d/%d bài #%d. Gửi xong ảnh thì gõ \"@%s tạo ảnh %d\"."
                  % (dung, tong, so, self.ten, so), tra_loi=m["message_id"])
 
+    def nhan_video(self, m):
+        """Sếp gửi clip vào nhóm (21/12): gom làm bài Sếp gửi thêm, đăng nguyên video."""
+        chat_id = m["chat"]["id"]
+        chu = re.sub(r"@\w+", "", m.get("caption") or "").strip()
+        tep = m.get("video") or m.get("video_note") or m.get("document") or {}
+        if (tep.get("file_size") or 0) > 20 * 1024 * 1024:
+            link = (kho.cau_hinh().get("link_app") or "").strip()
+            return self.gui(chat_id, "⚠️ Telegram chỉ cho bot nhận video dưới 20MB. Sếp gửi video này qua nút "
+                            "\"📨 Gửi bài đăng thêm\" trên web giúp em nhé%s" % ((": " + link) if link else "."),
+                            tra_loi=m["message_id"])
+        try:
+            du_lieu, duoi = self.tai_file(tep["file_id"])
+        except Exception as e:  # noqa: BLE001
+            return self.gui(chat_id, "⚠️ Em chưa tải được video: %s. Sếp gửi qua web giúp em nhé." % e, tra_loi=m["message_id"])
+        if duoi not in ("mp4", "mov", "m4v", "webm", "mkv", "3gp"):
+            duoi = "mp4"
+        self.gom_bai(chat_id, m["message_id"], chu=chu, video=(du_lieu, duoi))
+
     def tao_anh_va_gui(self, chat_id, so):
         ok, kq = ve_anh.tao_anh(so)
         if not ok:
@@ -292,6 +313,8 @@ class BotNaDaily(object):
             return dong[0]
         if bai.get("moc_cau"):
             dong.append("\n🎣 Móc câu: " + bai["moc_cau"][0])
+        if bai.get("video"):
+            dong.append("\n🎬 Bài video: đăng nguyên clip, giữ âm thanh gốc (xem video trên web).")
         if bai.get("slides"):
             dong.append("\n🖼 Slide:")
             for i, s in enumerate(bai["slides"], 1):
@@ -317,9 +340,13 @@ class BotNaDaily(object):
 
     def gui_bai(self, chat_id, bai):
         anh = [s.get("anh") for s in bai.get("slides", []) if s.get("anh")]
+        nhan = "Slide 1 bài #%d" % bai["so"]
+        if bai.get("video") and bai.get("khung_hinh"):
+            anh = list(bai["khung_hinh"])
+            nhan = "🎬 Khung hình trong video bài #%d" % bai["so"]
         if anh and os.path.exists(os.path.join(kho.GOC, anh[0])):
             try:
-                self.gui_anh(chat_id, os.path.join(kho.GOC, anh[0]), "Slide 1 bài #%d" % bai["so"])
+                self.gui_anh(chat_id, os.path.join(kho.GOC, anh[0]), nhan)
             except Exception as e:  # noqa: BLE001
                 kho.ghi_nhat_ky("telegram.log", "gửi ảnh lỗi: %s" % e)
         self.gui(chat_id, self.tom_tat(bai), self.nut_bai(bai))
@@ -568,6 +595,11 @@ class BotNaDaily(object):
                             self.lam_nut(u["callback_query"])
                             continue
                         m = u.get("message") or {}
+                        la_video = m.get("video") or m.get("video_note") or str(
+                            (m.get("document") or {}).get("mime_type", "")).startswith("video/")
+                        if la_video and self.duoc_phep(m["chat"]["id"], (m.get("from") or {}).get("id")):
+                            self.nhan_video(m)
+                            continue
                         la_anh = m.get("photo") or str((m.get("document") or {}).get("mime_type", "")).startswith("image/")
                         if la_anh and self.duoc_phep(m["chat"]["id"], (m.get("from") or {}).get("id")):
                             self.nhan_anh(m)

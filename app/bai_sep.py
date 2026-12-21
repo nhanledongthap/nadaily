@@ -11,12 +11,14 @@ import time
 import claude_chay
 import kho
 
-# Giờ gợi ý cho bài thêm (tránh trùng 6h/14h của bài theo lịch)
+# Giờ gợi ý cho bài thêm (tránh trùng 5h30/14h của bài theo lịch)
 GIO_GOI_Y = ["11:00", "17:00", "20:00"]
 
 
-def tao_bai(noi_dung, ds_anh=(), nguoi_gui="Sếp"):
-    """ds_anh: [(bytes, duoi)]. Tạo bài nguon=sep, gắn ảnh làm nền slide, giao Claude viết."""
+def tao_bai(noi_dung, ds_anh=(), nguoi_gui="Sếp", ds_video=(), cho_video=False):
+    """ds_anh / ds_video: [(bytes, duoi)]. Tạo bài nguon=sep, gắn ảnh làm nền slide, giao Claude viết.
+    Có video (21/12): bài đăng nguyên video (chỉ lấy clip đầu tiên).
+    cho_video=True: web sẽ gửi file video sau (file lớn), chưa giao viết; gọi bat_dau_viet khi xong."""
     now = datetime.datetime.now()
     bai = kho.bai_trong(now.strftime("%Y-%m-%d"), "them")
     bai["ngay"], bai["gio"] = goi_y_gio()[0]
@@ -36,8 +38,19 @@ def tao_bai(noi_dung, ds_anh=(), nguoi_gui="Sếp"):
                 f.write(du_lieu)
             bai["slides"].append({"chu": "", "goi_y_anh": "Ảnh Sếp gửi", "anh_nen": "du-lieu/anh/%d/%s" % (so, ten)})
         kho.luu_bai(bai, "Gắn %d ảnh Sếp gửi" % len(ds_anh))
-    claude_chay.them_viec("viet", so)
+    if ds_video:
+        import video
+        du_lieu, duoi = ds_video[0]
+        video.luu_video(so, du_lieu, duoi)
+    if not cho_video:
+        claude_chay.them_viec("viet", so)
     return kho.doc_bai(so)
+
+
+def bat_dau_viet(so):
+    bai = kho.doc_bai(so)
+    if bai and bai.get("nguon") == "sep" and bai.get("trang_thai") in ("nhap", None, ""):
+        claude_chay.them_viec("viet", so)
 
 
 def goi_y_gio(so_luong=3):
@@ -58,8 +71,8 @@ def duyet(so, cach, ngay=None, gio=None):
     bai = kho.doc_bai(so)
     if bai is None:
         return "Không có bài #%d." % so
-    if not bai.get("slides"):
-        return "Bài #%d chưa có slide nào." % so
+    if not bai.get("slides") and not bai.get("video"):
+        return "Bài #%d chưa có slide hay video nào." % so
     if bai.get("trang_thai") in ("da_duyet", "dang_len_lich", "da_len_lich", "da_dang"):
         return "Bài #%d đã duyệt rồi ạ (%s), em không làm lại để tránh đăng 2 lần." % (
             so, kho.TRANG_THAI.get(bai.get("trang_thai"), bai.get("trang_thai")))

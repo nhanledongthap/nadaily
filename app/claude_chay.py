@@ -150,6 +150,13 @@ def prompt_viet(bai, yeu_cau_sua=None):
         p += ("ĐÂY LÀ BÀI SẾP GỬI THÊM (làm theo mục 'Bài Sếp gửi thêm' trong quy trình). Nội dung/link Sếp gửi: \"%s\". "
               "Slide nào đã có anh_nen (ảnh Sếp gửi) thì GIỮ NGUYÊN ảnh, chỉ viết chữ cho slide đó. "
               "Không cần theo lịch tuần, không sửa ngay/gio/khung. " % bai.get("noi_dung_sep", ""))
+    if bai.get("dang") == "video" and bai.get("video"):
+        khung = [os.path.join(kho.GOC, k) for k in bai.get("khung_hinh") or []]
+        p += ("BÀI NÀY LÀ VIDEO (làm theo mục 'Bài Sếp gửi kèm video' trong quy trình): đăng nguyên video, KHÔNG làm slide "
+              "(để slides = []). Dùng Read xem các khung hình cắt từ video: %s để biết sản phẩm, giá, chữ trên hình. "
+              "Lời nói trong video (máy tự nghe, có thể sai chính tả): \"%s\". "
+              "Viết tieu_de, caption_tiktok, caption_facebook, hashtags, links, kiem_chung dựa trên video + nội dung/link Sếp gửi. "
+              % (json.dumps(khung, ensure_ascii=False), (bai.get("loi_thoai") or "(không có)")[:3000]))
     if yeu_cau_sua:
         p += ("Đây là YÊU CẦU SỬA của Sếp, giữ phần còn lại, chỉ sửa theo ý này: \"%s\". " % yeu_cau_sua)
     p += ("Ghi kết quả bằng cách sửa file JSON đó theo mục 'Cấu trúc file bài' trong quy trình, "
@@ -158,19 +165,29 @@ def prompt_viet(bai, yeu_cau_sua=None):
     return p
 
 
+def _mo_ta_media(bai):
+    """Bài video (21/12): đăng nguyên video, giữ âm thanh gốc. Bài ảnh: danh sách ảnh slide."""
+    if bai.get("dang") == "video" and bai.get("video"):
+        return ("ĐÂY LÀ BÀI VIDEO (làm theo mục 'Bài video' trong quy-trinh/dang-di.md): tải lên đúng 1 file video %s, "
+                "KHÔNG dùng ảnh slide. TikTok: đăng dạng video, GIỮ ÂM THANH GỐC (không gắn nhạc nền, bỏ qua mục Nhạc nền). "
+                "Facebook: tạo bài có video (nếu chỉ có lựa chọn Thước phim/Reels thì dùng Thước phim). "
+                % json.dumps(os.path.join(kho.GOC, bai["video"]), ensure_ascii=False))
+    anh = [os.path.join(kho.GOC, s["anh"]) for s in bai.get("slides", []) if s.get("anh")]
+    return "Ảnh slide theo thứ tự: %s. " % json.dumps(anh, ensure_ascii=False)
+
+
 def prompt_len_lich(bai):
     duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
-    anh = [os.path.join(kho.GOC, s["anh"]) for s in bai.get("slides", []) if s.get("anh")]
     return ("Đọc CLAUDE.md và quy-trinh/dang-di.md (phần 'Lên lịch tự động từ ứng dụng'). "
             "Lên lịch %s lên các trang %s bằng chức năng Lên lịch / Hẹn giờ có sẵn của nền tảng, "
-            "dùng trình duyệt Playwright (Chrome của Sếp, đã đăng nhập sẵn; mở tab mới để làm, xong thì đóng tab đó, không đụng các tab khác của Sếp). Ảnh slide theo thứ tự: %s. "
+            "dùng trình duyệt Playwright (Chrome của Sếp, đã đăng nhập sẵn; mở tab mới để làm, xong thì đóng tab đó, không đụng các tab khác của Sếp). %s"
             "Caption lấy trong file %s. Gắn NHẠC NỀN theo mục 'Nhạc nền' trong quy-trinh/dang-di.md (TikTok: nhạc thương mại, không lời; "
             "trường nhac_nen trong file là ý Sếp nếu có) và ghi tên nhạc đã gắn vào trường nhac_da_chon. "
             "Không bấm Đăng ngay, chỉ Lên lịch đúng %s %s. "
             "Xong thì cập nhật file JSON: trường len_lich = {\"tiktok\": \"ok\" hoặc \"loi: lý do\", "
             "\"facebook\": \"ok\" hoặc \"can_sep_dang\" hoặc \"loi: lý do\"}; trang_thai = \"da_len_lich\" "
             "nếu không có lỗi, ngược lại \"loi\". Trả lời ngắn kết quả từng trang."
-            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), json.dumps(anh, ensure_ascii=False),
+            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), _mo_ta_media(bai),
                duong, bai.get("ngay"), bai.get("gio")))
 
 
@@ -253,29 +270,27 @@ def prompt_huy_lich(bai):
 
 def prompt_dang_ngay(bai):
     duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
-    anh = [os.path.join(kho.GOC, s["anh"]) for s in bai.get("slides", []) if s.get("anh")]
     return ("Đọc CLAUDE.md và quy-trinh/dang-di.md (phần 'Đăng ngay bài Sếp gửi thêm'). Sếp ĐÃ DUYỆT và CHỌN ĐĂNG NGAY %s "
             "lên các trang %s. Dùng trình duyệt Playwright (Chrome của Sếp, đã đăng nhập sẵn; mở tab mới, xong đóng tab đó, "
-            "không đụng tab khác). Ảnh slide theo thứ tự: %s. Caption lấy trong file %s. TikTok gắn nhạc nền như mục 'Nhạc nền'. "
+            "không đụng tab khác). %sCaption lấy trong file %s. TikTok gắn nhạc nền như mục 'Nhạc nền'. "
             "Bấm Đăng ngay (không hẹn giờ), mỗi trang đúng 1 lần; trước khi bấm, kiểm tra trang chưa có bài này để không đăng trùng. "
             "Xong cập nhật file JSON: len_lich = {\"tiktok\": \"da_dang\" hoặc \"loi: lý do\", \"facebook\": ...}; "
             "link_dang = {\"tiktok\": link bài, \"facebook\": link bài} nếu lấy được; trang_thai = \"da_dang\" nếu không lỗi, "
             "ngược lại \"loi\". Ghi tên nhạc vào nhac_da_chon. Trả lời ngắn kết quả từng trang."
-            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), json.dumps(anh, ensure_ascii=False), duong))
+            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), _mo_ta_media(bai), duong))
 
 
 def prompt_cap_nhat(bai, cu):
     duong = os.path.relpath(kho.duong_dan_bai(bai["so"]), kho.GOC)
-    anh = [os.path.join(kho.GOC, s["anh"]) for s in bai.get("slides", []) if s.get("anh")]
     return ("Đọc CLAUDE.md và quy-trinh/dang-di.md (phần 'Cập nhật bài đã hẹn giờ'). %s ĐÃ HẸN GIỜ trên %s lúc %s %s. "
-            "Sếp vừa sửa bài (nội dung và/hoặc giờ). Bản mới trong file %s: giờ đăng mới %s %s, ảnh slide theo thứ tự: %s. "
+            "Sếp vừa sửa bài (nội dung và/hoặc giờ). Bản mới trong file %s: giờ đăng mới %s %s. %s"
             "Dùng trình duyệt Playwright (Chrome của Sếp; mở tab mới, xong đóng tab đó, không đụng tab khác). "
             "Trên từng trang: tìm đúng bài đang hẹn giờ cũ, sửa cho khớp bản mới (caption, ảnh, giờ, nhạc nền theo mục 'Nhạc nền' trong quy-trinh/dang-di.md). "
             "Nếu nền tảng không cho sửa phần cần đổi thì xoá bài hẹn cũ rồi Lên lịch lại bằng bản mới đúng giờ mới. "
             "Không bấm Đăng ngay. Không đụng bài khác. Xong cập nhật file JSON: len_lich = {\"tiktok\": \"ok\" hoặc \"loi: lý do\", "
             "\"facebook\": ...}; trang_thai = \"da_len_lich\" nếu không lỗi, ngược lại \"loi\". Trả lời ngắn từng trang."
             % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), cu.get("ngay"), cu.get("gio"), duong,
-               bai.get("ngay"), bai.get("gio"), json.dumps(anh, ensure_ascii=False)))
+               bai.get("ngay"), bai.get("gio"), _mo_ta_media(bai)))
 
 
 def prompt_danh_gia(bai):
@@ -342,6 +357,14 @@ def _xu_ly(loai, so, tham_so):
     if bai is None:
         return False, "Không thấy bài %s" % so
     if loai in ("viet", "sua"):
+        ghi_video = []
+        if loai == "viet" and bai.get("nguon") == "sep":
+            try:
+                import video
+                ghi_video = video.chuan_bi(so)
+            except Exception as e:  # noqa: BLE001
+                ghi_video = ["xử lý video lỗi: %s" % e]
+            bai = kho.doc_bai(so)
         ok, ghi_chu = _chay_claude(prompt_viet(bai, tham_so.get("yeu_cau")), TOOLS_VIET, dung_trinh_duyet=True, an_cua_so=True)
         if so in _da_dung:
             _da_dung.discard(so)
@@ -350,6 +373,8 @@ def _xu_ly(loai, so, tham_so):
         if bai and bai.get("trang_thai") != "cho_duyet":
             kho.doi_trang_thai(so, "loi", "Claude chưa viết xong: " + ghi_chu[:300])
             return False, ghi_chu
+        if ghi_video:
+            ghi_chu += "\n⚠️ Video: " + "; ".join(ghi_video)
         if bai:
             them_hashtag_goc(bai)
             # Sếp chốt 20/12: lấy ảnh có sẵn trong bài BHX tham khảo, rồi vẽ sẵn ảnh slide để Sếp xem khi duyệt

@@ -40,9 +40,10 @@ function ve() { veLich(); veDanhSach(); veChoDuyet(); }
 
 function theNho(b) {
   const a = (b.slides || []).find(s => s.anh || s.anh_nen);
+  const kh = (b.khung_hinh || [])[0];
   return `<div class="the tt-${b.trang_thai}" data-so="${b.so}">
-    <div class="so"><span>#${b.so} · ${esc(b.gio || "")}</span><span class="loai ${b.loai}">${b.loai || ""}</span></div>
-    ${a ? `<img class="mini" src="${anh(a.anh || a.anh_nen)}" alt="">` : ""}
+    <div class="so"><span>#${b.so} · ${esc(b.gio || "")}${b.video ? " · 🎬" : ""}</span><span class="loai ${b.loai}">${b.loai || ""}</span></div>
+    ${a ? `<img class="mini" src="${anh(a.anh || a.anh_nen)}" alt="">` : kh ? `<img class="mini" src="${anh(kh)}" alt="">` : ""}
     <div class="ten">${esc(b.tieu_de || b.chu_de || "(chưa có chủ đề)")}</div>
     ${nhanTT(b.trang_thai)}
   </div>`;
@@ -104,17 +105,22 @@ async function duyetBai(so) {
 function moGuiBai() {
   S.moSo = null; S.dangSua = false; const ct = $("#chiTiet"); ct.classList.toggle("to", !localStorage.getItem("ctNho"));
   ct.innerHTML = `<div class="ct-dau"><button class="nhe" data-ct="dong">✕</button><h3>➕ Gửi bài đăng thêm</h3></div>
-  <div class="ct-than"><p>Dán link bài fanpage/website, nội dung, hoặc chọn ảnh. Em viết thành bài slide rồi gửi Sếp duyệt (chọn Đăng ngay hoặc Lên lịch).</p>
+  <div class="ct-than"><p>Dán link bài fanpage/website/TikTok, nội dung, hoặc chọn ảnh/video. Có video thì em xem video và đăng nguyên video; link có clip mà Sếp không đính kèm thì em tự tải clip từ link. Duyệt xong Sếp chọn Đăng ngay hoặc Lên lịch.</p>
   <textarea id="noiDungSep" rows="6" placeholder="Link hoặc nội dung Sếp muốn đăng..."></textarea>
-  <p><label class="nhan-o">Ảnh (chọn nhiều được): <input type="file" id="anhSep" accept="image/*" multiple></label></p>
+  <p><label class="nhan-o">Ảnh hoặc video (chọn nhiều ảnh được, video 1 clip): <input type="file" id="anhSep" accept="image/*,video/*" multiple></label></p>
   <button class="chinh" id="nutGuiSep">📨 Gửi cho Nhã Vy viết</button></div>`;
   ct.classList.remove("an"); $("#nen").classList.remove("an");
   $("#nutGuiSep").onclick = async () => {
-    const nut = $("#nutGuiSep"); const files = [...$("#anhSep").files].slice(0, 10); const noi_dung = $("#noiDungSep").value.trim();
-    if (!noi_dung && !files.length) return bao("Sếp dán link/nội dung hoặc chọn ảnh nhé.");
+    const nut = $("#nutGuiSep"); const tat = [...$("#anhSep").files]; const noi_dung = $("#noiDungSep").value.trim();
+    const vid = tat.find(f => (f.type || "").startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv|3gp)$/i.test(f.name));
+    const files = tat.filter(f => f !== vid && (f.type || "").startsWith("image/")).slice(0, 10);
+    if (!noi_dung && !files.length && !vid) return bao("Sếp dán link/nội dung hoặc chọn ảnh/video nhé.");
+    if (vid && vid.size > 500 * 1024 * 1024) return bao("Video lớn quá 500MB, Sếp cắt ngắn giúp em nhé.");
     nut.disabled = true; nut.textContent = "Đang gửi…";
     try { const anh = []; for (const f of files) anh.push({ ten: f.name, du_lieu: await docFile(f) });
-      const r = await api("/api/bai-sep", "POST", { noi_dung, anh }); bao(r.tin); await taiLai(); moChiTiet(r.bai.so);
+      let r = await api("/api/bai-sep", "POST", { noi_dung, anh, cho_video: !!vid });
+      if (vid) r = await guiVideo(r.bai.so, vid, pt => { nut.textContent = `Đang tải video lên… ${pt}%`; });
+      bao(r.tin); await taiLai(); moChiTiet(r.bai.so);
     } catch (e) { bao("Lỗi: " + e.message); nut.disabled = false; nut.textContent = "📨 Gửi cho Nhã Vy viết"; }
   };
 }
@@ -137,7 +143,7 @@ function veChoDuyet() {
   $("#dsChoDuyet").innerHTML = ds.map(b => `<div class="the-duyet">
     <div class="so"><b>#${b.so}</b> · ${ddmm(b.ngay)} ${esc(b.gio)} · <span class="loai ${b.loai}">${b.loai}</span> ${nhanTT(b.trang_thai)}</div>
     <b>${esc(b.tieu_de || b.chu_de)}</b>
-    <div class="anh-hang">${(b.slides || []).map(s => (s.anh || s.anh_nen) ? `<img src="${anh(s.anh || s.anh_nen)}">` : `<div class="gia-anh">${esc(s.chu)}</div>`).join("")}</div>
+    ${b.video ? `<video class="video-xem" src="/${esc(b.video)}" controls playsinline preload="metadata"></video>` : `<div class="anh-hang">${(b.slides || []).map(s => (s.anh || s.anh_nen) ? `<img src="${anh(s.anh || s.anh_nen)}">` : `<div class="gia-anh">${esc(s.chu)}</div>`).join("")}</div>`}
     <p>${esc(b.caption_tiktok)}</p>
     <div class="hang-nut"><button class="chinh" data-viec="duyet" data-so="${b.so}">✅ Duyệt</button>
       <button data-xem="${b.so}">Xem / Sửa</button><button class="do" data-viec="tu-choi" data-so="${b.so}">Từ chối</button></div>
@@ -152,9 +158,9 @@ function nutTheoTT(b) {
   const n = [];
   if (S.dangSua) return `<button class="chinh" data-ct="luu">💾 Lưu</button><button data-ct="huy">Huỷ</button>`;
   if (["nhap", "loi", "tu_choi"].includes(b.trang_thai)) n.push(`<button class="chinh" data-ct="viet">🤖 Nhờ Claude viết</button>`);
-  if (b.trang_thai === "nhap" && (b.slides || []).length) n.push(`<button data-ct="gui-duyet">Gửi chờ duyệt</button>`);
+  if (b.trang_thai === "nhap" && ((b.slides || []).length || b.video)) n.push(`<button data-ct="gui-duyet">Gửi chờ duyệt</button>`);
   if (["cho_duyet", "loi"].includes(b.trang_thai)) n.push(`<button class="chinh" data-ct="duyet">${b.nguon === "sep" ? "✅ Duyệt (đăng ngay / lên lịch)" : "✅ Duyệt"}</button>`);
-  if (["cho_duyet", "loi", "nhap"].includes(b.trang_thai) && (b.slides || []).length) n.push(`<button data-ct="yeu-cau-sua">✏️ Nhờ Claude sửa</button>`);
+  if (["cho_duyet", "loi", "nhap"].includes(b.trang_thai) && ((b.slides || []).length || b.video)) n.push(`<button data-ct="yeu-cau-sua">✏️ Nhờ Claude sửa</button>`);
   if (["loi", "da_duyet"].includes(b.trang_thai)) n.push(`<button data-ct="len-lich">⏰ Lên lịch lại</button>`);
   if (["dang_len_lich", "dang_viet", "da_duyet"].includes(b.trang_thai)) n.push(`<button class="do" data-ct="dung">⛔ Dừng</button>`);
   if (["da_len_lich", "loi"].includes(b.trang_thai)) n.push(`<button class="do" data-ct="huy-lich">🗑 Huỷ lịch hẹn</button>`);
@@ -203,6 +209,9 @@ function veChiTiet(b) {
       <label><span class="nhan-o">Móc câu (mỗi dòng 1 lựa chọn)</span>${o("moc_cau", (b.moc_cau || []).join("\n"), true)}</label></div>
     </div>
 
+    ${b.video ? `<div class="muc"><h4>🎬 Video (đăng nguyên video, giữ âm thanh gốc)</h4>
+      <video class="video-xem" src="/${esc(b.video)}" controls playsinline preload="metadata"></video>
+      ${b.loi_thoai ? `<p class="nhan-o">Lời nói trong video (máy tự nghe): ${esc(b.loi_thoai)}</p>` : ""}</div>` : ""}
     <div class="muc"><h4>Ảnh slide (${(b.slides || []).length})</h4>
       <div class="slides">${(b.slides || []).map((s, i) => `
         <div class="slide" data-i="${i}">
@@ -260,6 +269,18 @@ function gomForm(b) {
   moi.trang = [...ct.querySelectorAll("[data-trang]")].filter(e => e.checked).map(e => e.dataset.trang);
   moi.slides = (b.slides || []).map((s, i) => { const o = ct.querySelector(`.slide[data-i="${i}"]`); const r = { ...s }; if (o) o.querySelectorAll("[data-s]").forEach(e => r[e.dataset.s] = e.value); return r; });
   return moi;
+}
+
+function guiVideo(so, f, tienDo) {
+  return new Promise((ok, loi) => {
+    const x = new XMLHttpRequest(); x.open("POST", `/api/bai/${so}/video`);
+    x.setRequestHeader("X-Ten-File", encodeURIComponent(f.name || "video.mp4"));
+    x.upload.onprogress = e => { if (e.lengthComputable) tienDo(Math.round(e.loaded * 100 / e.total)); };
+    x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch (e) { /* bỏ qua */ }
+      x.status < 300 ? ok(d) : loi(new Error(d.loi || ("HTTP " + x.status))); };
+    x.onerror = () => loi(new Error("mất kết nối khi tải video"));
+    x.send(f);
+  });
 }
 
 function docFile(f) { return new Promise((ok, loi) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = loi; r.readAsDataURL(f); }); }

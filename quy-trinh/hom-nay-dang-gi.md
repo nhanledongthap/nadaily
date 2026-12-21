@@ -50,6 +50,14 @@ Sếp gửi link / ảnh / nội dung vào nhóm Telegram hoặc ô "📨 Gửi 
 - Không theo lịch tuần, không sửa `ngay/gio/khung` (Sếp chọn giờ khi duyệt). Vẫn chạy đủ bộ lọc, kiểm chứng, 4 hashtag, chỉ An Giang, viết ngắn gọn.
 - Không ghi bài vào `lich/lich-tuan.md`; vẫn thêm 1 dòng vào `so-theo-doi.md`.
 
+### Bài Sếp gửi kèm video (Sếp chốt 21/12/2026)
+- Sếp đính kèm clip (web hoặc Telegram) thì dùng clip đó. Không đính kèm mà link Sếp gửi có clip (TikTok, Facebook, YouTube...) thì ứng dụng tự tải clip từ link. Cái nào có thì dùng cái đó.
+- Trước khi Claude viết, ứng dụng đã: lưu video ở trường `video`, cắt 8 khung hình (`khung_hinh`), và nếu máy nghe được thì ghi lời nói ở `loi_thoai`.
+- Bài video **đăng nguyên video** (`"dang": "video"`), giữ âm thanh gốc. Để `slides = []`, không làm ảnh slide.
+- Dùng Read xem từng khung hình để biết sản phẩm, giá, chữ trên hình. Ghép với lời thoại và nội dung/link Sếp gửi để viết `tieu_de`, `caption_tiktok`, `caption_facebook`, hashtag, link affiliate, `kiem_chung`.
+- Lời thoại do máy nghe có thể sai chính tả: giá, tên sản phẩm không chắc thì ghi `[CẦN SẾP XÁC NHẬN]`, không bịa.
+- Vẫn giữ đủ luật cứng: không đối thủ, không doanh số, chỉ An Giang, 4 hashtag gốc, link affiliate.
+
 ## Bước 3: Viết bài (theo `ho-so/ho-so-thuong-hieu.md`)
 Mỗi bài là 1 file `du-lieu/bai/<số>.json`, ứng dụng Na Daily đọc file này để hiện lịch, chi tiết và nút duyệt.
 - Nếu ứng dụng giao bài (lời nhắc có ghi số bài và đường dẫn file): sửa đúng file đó.
