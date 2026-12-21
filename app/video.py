@@ -176,9 +176,12 @@ def nghe_loi_thoai(so):
     if not os.path.exists(am):
         return "", "video không có tiếng"
     mo_hinh = kho.cau_hinh().get("whisper_mo_hinh", "small")
+    moi_truong = dict(os.environ)
+    moi_truong["PATH"] = os.path.dirname(ffmpeg) + os.pathsep + moi_truong.get("PATH", "")
     try:
         subprocess.run([whisper, am, "--model", mo_hinh, "--language", "vi", "--output_format", "txt",
-                        "--output_dir", d, "--fp16", "False"], capture_output=True, text=True, timeout=1200)
+                        "--output_dir", d, "--fp16", "False"], capture_output=True, text=True, timeout=1200,
+                       env=moi_truong)
     except subprocess.TimeoutExpired:
         return "", "nghe lời thoại quá lâu"
     txt = os.path.join(d, "am-thanh.txt")
