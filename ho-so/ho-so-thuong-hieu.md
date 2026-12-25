@@ -24,7 +24,7 @@ _Lập ngày 12/12/2026 từ phỏng vấn Sếp và xem kênh. Sửa file này 
 ## Ưu tiên nguồn bài (Sếp chốt 20/12/2026)
 1. **Ưu tiên 1:** bài đăng và hình ảnh có sẵn trên fanpage Bách Hoá Xanh (facebook.com/sieuthibachhoaxanh).
 2. **Ưu tiên 2:** bài có hình sẵn trên website bachhoaxanh.com.
-3. **Ưu tiên 3 về nội dung:** bài sản phẩm khuyến mãi, giá sốc, deal cuối tuần, "chỉ hôm nay". **Hạn chế bài chia sẻ kinh nghiệm** (tối đa 4 bài/tuần).
+3. **Ưu tiên 3 về nội dung:** bài sản phẩm khuyến mãi, giá sốc, deal cuối tuần, "chỉ hôm nay". **Hạn chế bài chia sẻ kinh nghiệm: chỉ 1–2 bài/tuần** (Sếp chốt 25/12), còn lại là bài bán hàng, sản phẩm.
 4. **Địa điểm:** Sếp làm ở An Giang, chỉ gắn thẻ/hashtag/địa điểm thuộc An Giang (vd #angiang, Long Xuyên, Châu Đốc). Không gắn nơi khác (không Cao Lãnh, Đồng Tháp, Cần Thơ...).
 
 ## Giọng nói và xưng hô

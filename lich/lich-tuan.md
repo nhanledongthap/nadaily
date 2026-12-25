@@ -1,6 +1,6 @@
 # Lịch tuần 14/12 đến 20/12/2026
 
-2 bài/ngày (5h30 và 14h00). 10 bài chia sẻ (CS) + 4 bài bán hàng (BH), giữ tỉ lệ 5:2.
+2 bài/ngày (5h30 và 14h00). Ít nhất 12 bài khuyến mãi/bán hàng (KM/BH) + chỉ 1–2 bài chia sẻ (CS) (Sếp chốt 25/12).
 Số trong ngoặc là số chủ đề trong `ho-so/chu-de.md`. Trạng thái: ⬜ chưa làm, ✍️ đã viết, ✅ đã đăng.
 
 | Ngày | 5h30 sáng | 14h00 chiều |

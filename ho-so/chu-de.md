@@ -2,7 +2,7 @@
 
 Loại: **CS** = chia sẻ (tạo niềm tin), **BH** = bán hàng (gắn link tiếp thị). Cột "Khung" là giờ hợp nhất.
 
-> Sếp chốt 20/12: mỗi tuần **ít nhất 10/14 bài là bài khuyến mãi** (Góc 1, bài BH, giá sốc, deal cuối tuần, chỉ hôm nay) lấy từ fanpage BHX trước, website sau, dùng ảnh có sẵn. Bài chia sẻ kinh nghiệm (Góc 2–6) **tối đa 4 bài/tuần**. Chỉ nhắc địa điểm ở An Giang.
+> Sếp chốt 25/12 (sau khi xem đánh giá): mỗi tuần **ít nhất 12/14 bài là bài khuyến mãi, bán hàng, sản phẩm** (Góc 1, bài BH, giá sốc, deal cuối tuần, chỉ hôm nay) lấy từ fanpage BHX trước, website sau, dùng ảnh có sẵn. Bài chia sẻ kinh nghiệm (Góc 2–6) **chỉ 1–2 bài/tuần**. Chỉ nhắc địa điểm ở An Giang.
 
 ## Góc 1: Săn deal tuần này
 | # | Chủ đề | Loại | Khung |

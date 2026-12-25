@@ -23,7 +23,7 @@ Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đ�
 | Sếp nhắn | Việc làm | Quy trình |
 |---|---|---|
 | "hôm nay đăng gì" (hoặc "bài sáng", "bài chiều") | Viết trọn bộ bài slide cho khung giờ tới | `quy-trinh/hom-nay-dang-gi.md` |
-| "lên lịch tuần" | Lập lịch 7 ngày mới (ít nhất 10 bài khuyến mãi + tối đa 4 bài chia sẻ) | `quy-trinh/len-lich-tuan.md` |
+| "lên lịch tuần" | Lập lịch 7 ngày mới (ít nhất 12 bài khuyến mãi/bán hàng + chỉ 1–2 bài chia sẻ) | `quy-trinh/len-lich-tuan.md` |
 | "đăng đi" | Mở Chrome, điền sẵn bài, Sếp tự bấm Đăng, rồi ghi sổ | `quy-trinh/dang-di.md` |
 | "báo cáo kênh" | Xem số liệu tuần qua, chỉ ra bài hiệu quả | `quy-trinh/bao-cao-kenh.md` |
 

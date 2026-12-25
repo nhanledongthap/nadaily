@@ -196,7 +196,8 @@ def prompt_lich_tuan(tu_ngay):
     return ("Đọc CLAUDE.md và quy-trinh/len-lich-tuan.md. Lập lịch 7 ngày bắt đầu thứ Hai %s. "
             "Ngoài cập nhật lich/lich-tuan.md, ghi thêm file du-lieu/lich-moi.json là một mảng 14 phần tử "
             "dạng {\"ngay\": \"YYYY-MM-DD\", \"khung\": \"sang\"|\"chieu\", \"chu_de\": \"...\", "
-            "\"so_chu_de\": số, \"loai\": \"CS\"|\"BH\"}. Trả lời ngắn bảng lịch." % tu_ngay)
+            "\"so_chu_de\": số, \"loai\": \"KM\"|\"BH\"|\"CS\"}. Sếp chốt 25/12: ít nhất 12 bài KM/BH (khuyến mãi, bán hàng, sản phẩm), "
+            "chỉ 1–2 bài CS (chia sẻ) mỗi tuần. Trả lời ngắn bảng lịch." % tu_ngay)
 
 
 HASHTAG_GOC = ["#bhx", "#bachhoaxanh", "#KhuyenMai", "#LeNhan"]  # Sếp chốt 20/12: bắt buộc ở mọi bài
