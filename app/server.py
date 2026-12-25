@@ -95,6 +95,66 @@ def giao_danh_gia():
             claude_chay.them_viec("danh_gia", bai["so"])
 
 
+def _luc(bai):
+    try:
+        return datetime.datetime.strptime("%s %s" % (bai.get("ngay"), bai.get("gio")), "%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        return None
+
+
+def tu_dong_lich():
+    """Sếp chốt 20/12: bài theo lịch viết trước 2 ngày, Sếp duyệt qua Telegram. (Thêm 25/12 vì trước đó phải giao tay.)
+    1) Thiếu ô bài cho tuần tới thì tự lập lịch tuần (1 lần mỗi tuần).
+    2) Ô bài theo lịch (sáng/chiều) còn Nháp, giờ đăng trong 2 ngày tới: giao Nhã Vy viết.
+    3) Bài Chờ duyệt mà còn dưới 12 giờ tới giờ đăng: nhắc Sếp duyệt 1 lần; quá giờ thì báo 1 lần."""
+    ch = kho.cau_hinh()
+    if not ch.get("tu_dong_viet", True):
+        return
+    now = datetime.datetime.now()
+    so_ngay = int(ch.get("viet_truoc_ngay", 2))
+    ds = kho.ds_bai()
+    # 1) lập lịch tuần khi ngày now+so_ngay chưa có ô bài theo lịch
+    ngay_xa = (now + datetime.timedelta(days=so_ngay)).date()
+    co_o = any(b.get("ngay") == ngay_xa.isoformat() and b.get("khung") in ("sang", "chieu") for b in ds)
+    if not co_o:
+        thu_hai = (ngay_xa - datetime.timedelta(days=ngay_xa.weekday())).isoformat()
+        duong = os.path.join(kho.DU_LIEU, "lich-tu-dong.json")
+        try:
+            with open(duong, encoding="utf-8") as f:
+                da_giao = json.load(f)
+        except (OSError, ValueError):
+            da_giao = []
+        if thu_hai not in da_giao:
+            da_giao.append(thu_hai)
+            with open(duong, "w", encoding="utf-8") as f:
+                json.dump(da_giao[-20:], f)
+            claude_chay.them_viec("lich_tuan", tu_ngay=thu_hai)
+            kho.ghi_nhat_ky("viec.log", "Tự lập lịch tuần %s (thiếu ô bài ngày %s)" % (thu_hai, ngay_xa))
+    # 2) viết trước
+    for bai in ds:
+        luc = _luc(bai)
+        if not luc or bai.get("khung") not in ("sang", "chieu") or bai.get("trang_thai") != "nhap":
+            continue
+        if now + datetime.timedelta(hours=1) <= luc <= now + datetime.timedelta(days=so_ngay):
+            claude_chay.them_viec("viet", bai["so"])
+    # 3) nhắc duyệt
+    for bai in ds:
+        luc = _luc(bai)
+        if not luc or bai.get("trang_thai") != "cho_duyet" or bai.get("nguon") == "sep":
+            continue
+        if luc <= now and not bai.get("da_bao_qua_gio"):
+            tb_telegram("⌛ Bài #%d (%s %s) đã qua giờ đăng mà chưa duyệt nên chưa lên kênh. Sếp bấm Đổi lịch để đăng giờ khác, "
+                        "hoặc Từ chối nếu bỏ bài này." % (bai["so"], bai.get("ngay"), bai.get("gio")),
+                        telegram_bot.BotNaDaily.nut_bai(bai))
+            bai["da_bao_qua_gio"] = True
+            kho.luu_bai(bai, "Báo Sếp: quá giờ đăng mà chưa duyệt")
+        elif now < luc <= now + datetime.timedelta(hours=12) and not bai.get("da_nhac_duyet"):
+            tb_telegram("⏳ Bài #%d đăng lúc %s %s đang chờ Sếp duyệt. Sếp duyệt giúp em trước giờ đăng nhé:"
+                        % (bai["so"], bai.get("ngay"), bai.get("gio")), telegram_bot.BotNaDaily.nut_bai(bai))
+            bai["da_nhac_duyet"] = True
+            kho.luu_bai(bai, "Nhắc Sếp duyệt (còn dưới 12 giờ tới giờ đăng)")
+
+
 def tin_danh_gia(bai):
     d = bai.get("danh_gia") or {}
     def so(x):
@@ -136,6 +196,7 @@ def vong_nhac_gio():
                     bai["da_nhac"] = True
                     kho.luu_bai(bai, "Đã nhắc giờ đăng")
             giao_danh_gia()
+            tu_dong_lich()
         except Exception as e:  # noqa: BLE001
             kho.ghi_nhat_ky("loi.log", "nhắc giờ: %s" % e)
         time.sleep(30)

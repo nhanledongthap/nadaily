@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 .DS_Store
 du-lieu/video/
+du-lieu/lich-tu-dong.json
