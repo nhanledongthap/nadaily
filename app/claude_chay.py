@@ -2,6 +2,7 @@
 
 Mỗi lúc chỉ chạy 1 việc để không ghi chồng file.
 """
+import datetime
 import json
 import shutil
 import signal
@@ -302,6 +303,33 @@ def prompt_danh_gia(bai):
             % (_mo_ta_bai(bai), bai.get("ngay"), bai.get("gio"), ", ".join(bai.get("trang", [])), duong))
 
 
+def prompt_so_lieu_kenh():
+    import tong_quan
+    now = datetime.datetime.now()
+    ds = []
+    for b in kho.ds_bai():
+        if b.get("trang_thai") != "da_dang":
+            continue
+        try:
+            luc = datetime.datetime.strptime("%s %s" % (b.get("ngay"), b.get("gio")), "%Y-%m-%d %H:%M")
+        except (TypeError, ValueError):
+            continue
+        if now - datetime.timedelta(days=7) <= luc <= now:
+            ds.append({"so": b["so"], "ngay": b.get("ngay"), "gio": b.get("gio"),
+                       "tieu_de": b.get("tieu_de") or b.get("chu_de"), "link_dang": b.get("link_dang"),
+                       "caption_tiktok": (b.get("caption_tiktok") or "")[:80]})
+    return ("Đọc CLAUDE.md và quy-trinh/danh-gia-bai.md (mục 'Cập nhật số liệu kênh'). CHỈ ĐỌC số liệu, không thích/bình luận/chia sẻ/sửa gì. "
+            "Dùng trình duyệt Playwright (Chrome của Sếp; mở tab mới, xong đóng tab đó, không đụng tab khác). "
+            "1) Đọc số người theo dõi hiện tại của TikTok @lenhan.bachhoaxanh và Facebook nhanle.mt. "
+            "2) Đọc số liệu mới nhất của các bài đã đăng trong 7 ngày qua: %s. "
+            "Ghi kết quả vào file %s (chỉ file này, ghi đè) đúng dạng JSON: "
+            "{\"luc\": \"YYYY-MM-DD HH:MM\", \"tiktok_follower\": số hoặc null, \"facebook_follower\": số hoặc null, "
+            "\"bai\": {\"<số bài>\": {\"tiktok\": {\"xem\": số, \"thich\": số, \"binh_luan\": số, \"chia_se\": số, \"luu\": số, \"link\": \"...\"}, "
+            "\"facebook\": {\"cam_xuc\": số, \"binh_luan\": số, \"chia_se\": số, \"link\": \"...\"}}}}. "
+            "Số ghi dạng số nguyên (17,8K → 17800). Không đọc được thì null, không bịa. Trả lời ngắn."
+            % (json.dumps(ds, ensure_ascii=False), os.path.relpath(tong_quan.DUONG_MOI, kho.GOC)))
+
+
 def them_viec_can_anh(loai, so, **tham_so):
     """Như them_viec, nhưng nếu bài thiếu ảnh slide thì tạo ảnh trước (chạy nền)."""
     bai = kho.doc_bai(so)
@@ -353,6 +381,13 @@ def _xu_ly(loai, so, tham_so):
                 os.replace(duong, duong + ".da-nhap")
         return so_bai > 0, "Đã tạo %d ô bài cho tuần %s. %s" % (so_bai, tham_so["tu_ngay"], ghi_chu[:500])
 
+    if loai == "so_lieu_kenh":
+        import tong_quan
+        ok, ghi_chu = _chay_claude(prompt_so_lieu_kenh(), TOOLS_DANG, dung_trinh_duyet=True, gioi_han_giay=1500)
+        dem = tong_quan.nhap_so_lieu_moi()
+        if dem is None:
+            return False, "Chưa đọc được số liệu kênh. " + ghi_chu[:300]
+        return True, "Đã cập nhật số liệu kênh và %d bài." % dem
     bai = kho.doc_bai(so)
     if bai is None:
         return False, "Không thấy bài %s" % so

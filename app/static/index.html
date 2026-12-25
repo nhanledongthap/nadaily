@@ -19,6 +19,7 @@
   <button data-tab="lich" class="dang">📅 Lịch đăng</button>
   <button data-tab="ds">📋 Danh sách bài</button>
   <button data-tab="duyet">⏳ Chờ duyệt <span id="soChoDuyet" class="dem">0</span></button>
+  <button data-tab="tq">📊 Tổng quan</button>
   <span class="gian"></span>
   <button class="phu" id="nutGuiSep0">📨 Gửi bài đăng thêm</button>
   <button class="phu" id="nutBaiMoi">+ Bài mới</button>
@@ -46,6 +47,15 @@
       <thead><tr><th>#</th><th>Ngày giờ</th><th>Chủ đề</th><th>Loại</th><th>Trang</th><th>Trạng thái</th></tr></thead>
       <tbody id="bangBai"></tbody>
     </table>
+  </section>
+
+  <section id="tab-tq" class="khung-tab an">
+    <div class="tq-dau">
+      <div class="tq-ky"><button data-ky="7" class="dang">7 ngày</button><button data-ky="30">30 ngày</button></div>
+      <span class="nhan-o" id="tqCapNhat"></span>
+      <button class="phu" id="nutCapNhatSoLieu">🔄 Cập nhật số liệu</button>
+    </div>
+    <div id="tqThan"><p class="nhan-o">Đang tải…</p></div>
   </section>
 
   <section id="tab-duyet" class="khung-tab an">

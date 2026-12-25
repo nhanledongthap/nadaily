@@ -101,6 +101,9 @@ def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
         kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
         tb_telegram(("🗑 Bài #%s đã huỷ lịch, quay về Chờ duyệt. %s" if ok else "⚠️ Bài #%s huỷ lịch chưa xong. %s")
                     % (so, kq or ghi_chu[:400]))
+    elif loai == "so_lieu_kenh":
+        if not ok:
+            kho.ghi_nhat_ky("loi.log", "số liệu kênh: %s" % ghi_chu[:300])
     elif loai == "lich_tuan":
         tb_telegram(("📅 " if ok else "⚠️ ") + ghi_chu[:1500])
 
@@ -189,6 +192,25 @@ def tu_dong_lich():
             kho.luu_bai(bai, "Nhắc Sếp duyệt (còn dưới 12 giờ tới giờ đăng)")
 
 
+def giao_so_lieu_kenh():
+    """Mỗi ngày sau giờ đánh giá (13h) đọc lại số người theo dõi + số liệu bài 7 ngày cho trang Tổng quan."""
+    import tong_quan
+    ch = kho.cau_hinh()
+    if not ch.get("danh_gia_tu_dong", True):
+        return
+    now = datetime.datetime.now()
+    hh, mm = (ch.get("gio_danh_gia") or "13:00").split(":")
+    if now < now.replace(hour=int(hh), minute=int(mm), second=0, microsecond=0) + datetime.timedelta(minutes=5):
+        return
+    kenh = tong_quan.doc_kenh()
+    hom_nay = now.strftime("%Y-%m-%d")
+    if kenh.get("giao_ngay") == hom_nay:
+        return
+    kenh["giao_ngay"] = hom_nay
+    tong_quan.ghi_kenh(kenh)
+    claude_chay.them_viec("so_lieu_kenh")
+
+
 def tin_danh_gia(bai):
     d = bai.get("danh_gia") or {}
     def so(x):
@@ -231,6 +253,7 @@ def vong_nhac_gio():
                     kho.luu_bai(bai, "Đã nhắc giờ đăng")
             giao_danh_gia()
             tu_dong_lich()
+            giao_so_lieu_kenh()
         except Exception as e:  # noqa: BLE001
             kho.ghi_nhat_ky("loi.log", "nhắc giờ: %s" % e)
         time.sleep(30)
@@ -378,6 +401,10 @@ class XuLy(BaseHTTPRequestHandler):
                 "telegram": telegram_bot.BOT.ten if telegram_bot.BOT else None,
                 "gio_dang": ch.get("gio_dang"), "tu_dong_len_lich": ch.get("tu_dong_len_lich", True),
             })
+        if p == "/api/tong-quan-kenh":
+            import tong_quan
+            q = parse_qs(urlparse(self.path).query)
+            return self._tra(200, tong_quan.tinh((q.get("ngay") or ["7"])[0]))
         if p == "/api/bai":
             return self._tra(200, kho.ds_bai())
         m = re.match(r"^/api/bai/(\d+)$", p)
@@ -473,6 +500,9 @@ class XuLy(BaseHTTPRequestHandler):
                 return self._tra(400, {"loi": "Sếp nhập nội dung/link hoặc chọn ảnh/video"})
             bai = bai_sep.tao_bai(than.get("noi_dung", ""), ds, cho_video=cho_video)
             return self._tra(200, {"bai": bai, "tin": "Em đang viết bài #%d từ nội dung Sếp gửi, xong sẽ gửi Sếp duyệt." % bai["so"]})
+        if p == "/api/cap-nhat-so-lieu":
+            claude_chay.them_viec("so_lieu_kenh")
+            return self._tra(200, {"tin": "Em đang đọc số liệu mới trên TikTok và Facebook, vài phút sau Sếp tải lại trang."})
         if p == "/api/goi-y-gio":
             return self._tra(200, {"ds": bai_sep.goi_y_gio(6)})
         if p == "/api/lich-tuan":

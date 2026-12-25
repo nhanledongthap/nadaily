@@ -326,10 +326,64 @@ async function hanhDong(viec, el) {
   } catch (e) { bao("Lỗi: " + e.message); }
 }
 
+// ---------- Tổng quan kênh (Sếp duyệt 25/12) ----------
+S.ky = 7;
+function soGon(x) { if (x === null || x === undefined) return "–"; if (x >= 1e6) return (x / 1e6).toFixed(1).replace(".", ",") + "M"; if (x >= 1e4) return Math.round(x / 1e3) + "K"; if (x >= 1e3) return (x / 1e3).toFixed(1).replace(".", ",") + "K"; return String(Math.round(x)); }
+function soDu(x) { return x === null || x === undefined ? "–" : Math.round(x).toLocaleString("vi-VN"); }
+function oSo(ten, nay, truoc, phu, duDu) {
+  let doi = "";
+  if (nay !== null && nay !== undefined && truoc) { const pt = Math.round((nay - truoc) * 100 / truoc); doi = `<span class="tq-doi ${pt >= 0 ? "len" : "xuong"}">${pt >= 0 ? "▲" : "▼"} ${Math.abs(pt)}% so với kỳ trước</span>`; }
+  return `<div class="tq-o"><div class="tq-ten">${ten}</div><div class="tq-so">${nay === null || nay === undefined ? "–" : (duDu ? soDu(nay) : soGon(nay))}</div>${doi}${phu ? `<div class="nhan-o">${phu}</div>` : ""}</div>`;
+}
+function bieuDo(ds, khoa, ten, donVi) {
+  const co = ds.filter(x => x[khoa] !== null && x[khoa] !== undefined);
+  if (!co.length) return `<div class="tq-khoi"><h4>${ten}</h4><p class="nhan-o">Chưa có số liệu. Số liệu có sau khi bài đăng đủ 24 giờ.</p></div>`;
+  const max = Math.max(...co.map(x => x[khoa]), 1); const dinh = co.reduce((a, b) => b[khoa] > a[khoa] ? b : a);
+  return `<div class="tq-khoi"><h4>${ten}</h4><div class="tq-cot-wrap">${ds.map(x => { const v = x[khoa];
+    const cao = v === null || v === undefined ? 0 : Math.max(2, Math.round(v * 100 / max));
+    return `<div class="tq-cot" data-so="${x.so}" title="#${x.so} · ${ddmm(x.ngay)} ${esc(x.gio)} · ${esc(x.tieu_de)}\n${ten}: ${soDu(v)} ${donVi}">
+      <div class="tq-gia-tri">${x === dinh ? soGon(v) : ""}</div><div class="tq-thanh ${v === null || v === undefined ? "trong" : ""}" style="height:${cao}%"></div>
+      <div class="tq-nhan">${ddmm(x.ngay)}<br>${esc((x.gio || "").slice(0, 5))}</div></div>`; }).join("")}</div></div>`;
+}
+function theBai(x, i) {
+  const lk = [x.link_tiktok ? `<a href="${esc(x.link_tiktok)}" target="_blank" rel="noopener">Mở TikTok</a>` : "", x.link_facebook ? `<a href="${esc(x.link_facebook)}" target="_blank" rel="noopener">Mở Facebook</a>` : ""].filter(Boolean).join(" · ");
+  return `<div class="tq-top"><div class="tq-hang">${i + 1}</div>${x.anh ? `<img src="${anh(x.anh, 240)}" loading="lazy" data-xem="${x.so}">` : `<div class="tq-anh-trong" data-xem="${x.so}">${x.video ? "🎬" : "🖼"}</div>`}
+    <div class="tq-top-than"><b data-xem="${x.so}">#${x.so} · ${esc(x.tieu_de)}</b><div class="nhan-o">${ddmm(x.ngay)} ${esc(x.gio)} · ${x.loai === "CS" ? "Chia sẻ" : "Khuyến mãi"}${x.xep_loai ? " · " + esc(x.xep_loai) : ""}</div>
+    <div>👁 ${soDu(x.xem)} xem TikTok · 💬 ${soDu(x.tt_tiktok)} tương tác TikTok · 👍 ${soDu(x.tt_facebook)} tương tác Facebook</div><div class="tq-link">${lk || '<span class="nhan-o">Chưa có link bài</span>'}</div></div></div>`;
+}
+function soSanh(cap) {
+  const max = Math.max(...cap.map(n => n.xem_tb || 0), 1);
+  return `<div class="tq-ss">${cap.map(n => `<div class="tq-ss-hang"><span class="tq-ss-ten">${n.ten} <span class="nhan-o">(${n.so_bai} bài)</span></span>
+    <span class="tq-ss-thanh"><i style="width:${n.xem_tb ? Math.max(2, Math.round(n.xem_tb * 100 / max)) : 0}%"></i></span><span class="tq-ss-so">${soDu(n.xem_tb)} xem TB</span></div>`).join("")}</div>`;
+}
+async function veTongQuan() {
+  const th = $("#tqThan");
+  try {
+    const d = await api(`/api/tong-quan-kenh?ngay=${S.ky}`);
+    $("#tqCapNhat").textContent = `${ddmm(d.tu)} – ${ddmm(d.den)}` + (d.cap_nhat_luc ? ` · số liệu đọc lúc ${d.cap_nhat_luc.slice(11, 16)} ${ddmm(d.cap_nhat_luc.slice(0, 10))}` : " · chưa đọc số người theo dõi");
+    const t = d.tong, f = d.theo_doi;
+    const tang = x => x.tang === null || x.tang === undefined ? "" : `${x.tang >= 0 ? "+" : ""}${soDu(x.tang)} trong kỳ`;
+    th.innerHTML = `<div class="tq-luoi">
+        ${oSo("Theo dõi TikTok", f.tiktok.nay, null, tang(f.tiktok), true)}${oSo("Theo dõi Facebook", f.facebook.nay, null, tang(f.facebook), true)}
+        ${oSo("Lượt xem TikTok", t.xem.nay, t.xem.truoc)}${oSo("Tương tác TikTok", t.tt_tiktok.nay, t.tt_tiktok.truoc)}
+        ${oSo("Tương tác Facebook", t.tt_facebook.nay, t.tt_facebook.truoc)}${oSo("Bài đã đăng", t.so_bai.nay, t.so_bai.truoc)}</div>
+      ${d.chua_co_so ? `<p class="nhan-o">${d.chua_co_so} bài chưa có số liệu (chưa đủ 24 giờ hoặc chưa đánh giá).</p>` : ""}
+      ${bieuDo(d.bai, "xem", "Lượt xem TikTok theo bài", "lượt xem")}
+      ${bieuDo(d.bai, "tt_facebook", "Tương tác Facebook theo bài", "tương tác")}
+      <div class="tq-khoi"><h4>🏆 Top 5 bài nổi bật</h4>${d.top.length ? d.top.map(theBai).join("") : '<p class="nhan-o">Chưa có bài nào có số liệu trong kỳ này.</p>'}</div>
+      <div class="tq-khoi"><h4>So sánh nhóm bài (lượt xem TikTok trung bình)</h4>${d.so_sanh.map(soSanh).join("")}</div>
+      <div class="tq-khoi"><h4>⚠️ Bài yếu cần rút kinh nghiệm</h4>${d.yeu.length ? d.yeu.map(x => `<div class="tq-yeu"><b data-xem="${x.so}">#${x.so} · ${esc(x.tieu_de)}</b> <span class="nhan-o">${ddmm(x.ngay)} ${esc(x.gio)} · ${soDu(x.xem)} xem</span>
+        ${(x.can_chinh || []).length ? `<div>🔧 ${x.can_chinh.map(esc).join("; ")}</div>` : ""}${(x.goi_y || []).length ? `<div>💡 ${x.goi_y.map(esc).join("; ")}</div>` : ""}</div>`).join("") : '<p class="nhan-o">Không có bài yếu trong kỳ này 👍</p>'}</div>`;
+  } catch (e) { th.innerHTML = `<p>Không tải được: ${esc(e.message)}</p>`; }
+}
+document.addEventListener("click", e => { const k = e.target.closest("[data-ky]"); if (!k) return; S.ky = +k.dataset.ky; document.querySelectorAll("[data-ky]").forEach(x => x.classList.toggle("dang", x === k)); veTongQuan(); });
+if ($("#nutCapNhatSoLieu")) $("#nutCapNhatSoLieu").onclick = async () => { try { const r = await api("/api/cap-nhat-so-lieu", "POST", {}); bao(r.tin); } catch (e) { bao("Lỗi: " + e.message); } };
+
 // ---------- Sự kiện ----------
 document.addEventListener("click", async e => {
   const t = e.target;
   const tab = t.closest(".tab [data-tab]");
+  if (tab && tab.dataset.tab === "tq") veTongQuan();
   if (tab) { S.tab = tab.dataset.tab; document.querySelectorAll(".tab [data-tab]").forEach(x => x.classList.toggle("dang", x === tab)); document.querySelectorAll(".khung-tab").forEach(x => x.classList.toggle("an", x.id !== "tab-" + S.tab)); return; }
   const hd = t.closest("[data-hd]");
   if (hd) { const b = S.bai.find(x => x.so === +hd.dataset.soHd); if (!b) return;

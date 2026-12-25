@@ -38,3 +38,9 @@ Bài đã thấy trên nền tảng thì đặt `trang_thai` = `da_dang` và `li
 
 ## Bước 5. Cập nhật bài học
 Thêm 1–3 bài học mới (không trùng ý cũ) vào `ho-so/bai-hoc.md`, dạng: `- (dd/mm, bài #N) <bài học ngắn>`. Người viết đọc file này trước khi viết bài mới.
+
+## Cập nhật số liệu kênh (trang Tổng quan, Sếp duyệt 25/12/2026)
+Ứng dụng tự giao mỗi ngày sau 13h (hoặc Sếp bấm "🔄 Cập nhật số liệu" trên trang Tổng quan). **Chỉ đọc.**
+1. Đọc số người theo dõi hiện tại: TikTok @lenhan.bachhoaxanh (TikTok Studio hoặc trang hồ sơ) và Facebook nhanle.mt.
+2. Với từng bài đã đăng trong 7 ngày (danh sách trong lời nhắc): đọc số liệu mới nhất như Bước 1 và link bài.
+3. Ghi đúng 1 file `du-lieu/so-lieu-kenh-moi.json` theo mẫu trong lời nhắc (số nguyên, không đọc được thì null). Ứng dụng tự gộp vào `du-lieu/kenh.json` và trường `so_lieu_moi` của từng bài.
