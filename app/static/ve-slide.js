@@ -1,5 +1,7 @@
 // Na Daily: vẽ ảnh slide 1080x1440, dùng chung cho trang chính và trang vẽ ngầm ve-anh.html
-function anh(p) { return p ? "/" + p + "?v=" + Date.now().toString().slice(0, -4) : ""; }
+// w: lấy ảnh thu nhỏ (nhanh khi mở từ xa). Ảnh để trình duyệt tự nhớ, máy chủ báo khi ảnh đổi (ETag).
+function anh(p, w, v) { const q = [w ? "w=" + w : "", v ? "v=" + v : ""].filter(Boolean).join("&"); return p ? "/" + p + (q ? "?" + q : "") : ""; }
+function phienBan(b) { return b && b.lich_su ? b.lich_su.length : 0; }
 async function api(duong, cach = "GET", than) {
   const r = await fetch(duong, { method: cach, headers: { "Content-Type": "application/json" }, body: than ? JSON.stringify(than) : undefined });
   const j = await r.json().catch(() => ({}));

@@ -32,8 +32,15 @@ function veHe() {
 function veChonTrang() {
   const sel = $("#chonTrang"); if (sel.options.length > 1) return;
   S.trang.forEach(t => sel.insertAdjacentHTML("beforeend", `<option value="${t.id}">${esc(t.nen_tang)} · ${esc(t.ten)} (${esc(t.tai_khoan)})</option>`));
-  const lt = $("#locTrangThai");
-  Object.entries(S.tt).forEach(([k, v]) => lt.insertAdjacentHTML("beforeend", `<option value="${k}">${esc(v)}</option>`));
+  const da = ttDaChon();
+  $("#locTTDs").innerHTML = `<label class="tt-tat"><input type="checkbox" data-tt-tat> Tất cả</label>` +
+    Object.entries(S.tt).map(([k, v]) => `<label><input type="checkbox" value="${k}" ${da.includes(k) ? "checked" : ""}> ${esc(v)}</label>`).join("");
+  $("#locTTDs").onchange = e => {
+    const hop = [...$("#locTTDs").querySelectorAll("input[value]")];
+    if (e.target.hasAttribute("data-tt-tat")) hop.forEach(h => h.checked = false);
+    localStorage.setItem("locTT", JSON.stringify(hop.filter(h => h.checked).map(h => h.value)));
+    veDanhSach();
+  };
 }
 
 function ve() { veLich(); veDanhSach(); veChoDuyet(); }
@@ -43,7 +50,7 @@ function theNho(b) {
   const kh = (b.khung_hinh || [])[0];
   return `<div class="the tt-${b.trang_thai}" data-so="${b.so}">
     <div class="so"><span>#${b.so} · ${esc(b.gio || "")}${b.video ? " · 🎬" : ""}</span><span class="loai ${b.loai}">${b.loai || ""}</span></div>
-    ${a ? `<img class="mini" src="${anh(a.anh || a.anh_nen)}" alt="">` : kh ? `<img class="mini" src="${anh(kh)}" alt="">` : ""}
+    ${a ? `<img class="mini" src="${anh(a.anh || a.anh_nen, 240, phienBan(b))}" alt="" loading="lazy">` : kh ? `<img class="mini" src="${anh(kh, 240, phienBan(b))}" alt="" loading="lazy">` : ""}
     <div class="ten">${esc(b.tieu_de || b.chu_de || "(chưa có chủ đề)")}</div>
     ${nhanTT(b.trang_thai)}
   </div>`;
@@ -68,9 +75,16 @@ function veLich() {
   $("#chuGiai").innerHTML = Object.keys(S.tt).map(nhanTT).join("");
 }
 
+// Lọc nhiều trạng thái (25/12): lưu lựa chọn trên máy Sếp
+function ttDaChon() { try { return JSON.parse(localStorage.getItem("locTT") || "[]"); } catch (e) { return []; } }
+
 function veDanhSach() {
-  const tt = $("#locTrangThai").value; const q = $("#locChu").value.toLowerCase();
-  const ds = locTrang(S.bai).filter(b => (!tt || b.trang_thai === tt) && (!q || JSON.stringify([b.chu_de, b.tieu_de, b.caption_tiktok, b.caption_facebook]).toLowerCase().includes(q)));
+  const tt = ttDaChon(); const q = $("#locChu").value.toLowerCase();
+  $("#locTTNhan").textContent = tt.length ? tt.map(k => S.tt[k] || k).join(", ") : "Mọi trạng thái";
+  const tat = $("#locTTDs").querySelector("[data-tt-tat]"); if (tat) tat.checked = !tt.length;
+  // Bài mới ở trên, cũ ở dưới (Sếp chốt 25/12)
+  const ds = locTrang(S.bai).filter(b => (!tt.length || tt.includes(b.trang_thai)) && (!q || JSON.stringify([b.chu_de, b.tieu_de, b.caption_tiktok, b.caption_facebook]).toLowerCase().includes(q)))
+    .sort((a, b) => `${b.ngay || ""} ${b.gio || ""}`.localeCompare(`${a.ngay || ""} ${a.gio || ""}`) || b.so - a.so);
   $("#bangBai").innerHTML = ds.map(b => `<tr data-so="${b.so}"><td>${b.so}</td><td>${ddmm(b.ngay)} ${esc(b.gio)}</td>
     <td>${esc(b.tieu_de || b.chu_de)}</td><td><span class="loai ${b.loai}">${b.loai}</span></td>
     <td>${(b.trang || []).map(tenTrang).join(", ")}</td><td>${nhanTT(b.trang_thai)}${nutHang(b)}</td></tr>`).join("")
@@ -143,7 +157,7 @@ function veChoDuyet() {
   $("#dsChoDuyet").innerHTML = ds.map(b => `<div class="the-duyet">
     <div class="so"><b>#${b.so}</b> · ${ddmm(b.ngay)} ${esc(b.gio)} · <span class="loai ${b.loai}">${b.loai}</span> ${nhanTT(b.trang_thai)}</div>
     <b>${esc(b.tieu_de || b.chu_de)}</b>
-    ${b.video ? `<video class="video-xem" src="/${esc(b.video)}" controls playsinline preload="metadata"></video>` : `<div class="anh-hang">${(b.slides || []).map(s => (s.anh || s.anh_nen) ? `<img src="${anh(s.anh || s.anh_nen)}">` : `<div class="gia-anh">${esc(s.chu)}</div>`).join("")}</div>`}
+    ${b.video ? `<video class="video-xem" src="/${esc(b.video)}" controls playsinline preload="metadata"></video>` : `<div class="anh-hang">${(b.slides || []).map(s => (s.anh || s.anh_nen) ? `<img src="${anh(s.anh || s.anh_nen, 240, phienBan(b))}" loading="lazy">` : `<div class="gia-anh">${esc(s.chu)}</div>`).join("")}</div>`}
     <p>${esc(b.caption_tiktok)}</p>
     <div class="hang-nut"><button class="chinh" data-viec="duyet" data-so="${b.so}">✅ Duyệt</button>
       <button data-xem="${b.so}">Xem / Sửa</button><button class="do" data-viec="tu-choi" data-so="${b.so}">Từ chối</button></div>
@@ -215,7 +229,7 @@ function veChiTiet(b) {
     <div class="muc"><h4>Ảnh slide (${(b.slides || []).length})</h4>
       <div class="slides">${(b.slides || []).map((s, i) => `
         <div class="slide" data-i="${i}">
-          ${s.anh ? `<img class="anh-xem" src="${anh(s.anh)}">` : s.anh_nen ? `<img class="anh-xem" src="${anh(s.anh_nen)}">` : `<div class="anh-xem gia-anh">${esc(s.chu) || "Slide " + (i + 1)}</div>`}
+          ${s.anh ? `<a href="${anh(s.anh, 0, phienBan(b))}" target="_blank"><img class="anh-xem" src="${anh(s.anh, 720, phienBan(b))}" loading="lazy"></a>` : s.anh_nen ? `<a href="${anh(s.anh_nen, 0, phienBan(b))}" target="_blank"><img class="anh-xem" src="${anh(s.anh_nen, 720, phienBan(b))}" loading="lazy"></a>` : `<div class="anh-xem gia-anh">${esc(s.chu) || "Slide " + (i + 1)}</div>`}
           <div class="cot">
             <span class="nhan-o">Slide ${i + 1} · chữ trên ảnh</span>
             ${sua ? `<input data-s="chu" value="${esc(s.chu)}">` : `<div class="chu-xem">${esc(s.chu)}</div>`}
@@ -338,7 +352,7 @@ document.addEventListener("change", async e => {
   const kq = await api(`/api/bai/${b.so}/anh`, "POST", { ten: `nen-${i + 1}-${Date.now()}.${duoi}`, du_lieu: await docFile(f.files[0]) });
   moi.slides[i].anh_nen = kq.duong; delete moi.slides[i].anh; Object.assign(b, moi); veChiTiet(b); bao("Đã tải ảnh nền slide " + (i + 1));
 });
-$("#chonTrang").onchange = ve; $("#locTrangThai").onchange = veDanhSach; $("#locChu").oninput = veDanhSach;
+$("#chonTrang").onchange = ve; $("#locChu").oninput = veDanhSach;
 $("#tuanTruoc").onclick = () => { S.thuHai.setDate(S.thuHai.getDate() - 7); veLich(); };
 $("#tuanSau").onclick = () => { S.thuHai.setDate(S.thuHai.getDate() + 7); veLich(); };
 $("#tuanNay").onclick = () => { S.thuHai = dauTuan(new Date()); veLich(); };
@@ -346,6 +360,7 @@ if ($("#nutGuiSep0")) $("#nutGuiSep0").onclick = moGuiBai;
 $("#nutBaiMoi").onclick = async () => { const h = new Date(); const b = await api("/api/bai", "POST", { ngay: iso(h), khung: (h.getHours() * 60 + h.getMinutes()) < 330 ? "sang" : "chieu", chu_de: "" }); await taiLai(); moChiTiet(b.so); S.dangSua = true; veChiTiet(S.bai.find(x => x.so === b.so)); };
 $("#nutLichTuan").onclick = async () => { const d = dauTuan(new Date()); d.setDate(d.getDate() + 7); if (!confirm(`Nhờ Claude lập lịch 14 bài cho tuần từ ${ddmm(iso(d))}?`)) return; const r = await api("/api/lich-tuan", "POST", { tu_ngay: iso(d) }); bao(r.tin); };
 if ($("#nutChrome")) $("#nutChrome").onclick = async () => { if (!confirm("Mở Chrome riêng của ứng dụng để Sếp đăng nhập TikTok và Facebook (chỉ cần làm 1 lần). Đăng nhập xong thì đóng cửa sổ Chrome đó lại.")) return; try { await api("/api/dang-nhap-chrome", "POST", {}); } catch (e) { bao("Lỗi: " + e.message); } };
+document.addEventListener("click", e => { const d = $("#locTrangThai"); if (d && d.open && !d.contains(e.target)) d.open = false; });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.moSo) dongChiTiet(); });
 
 function moTheoLink() { const m = location.hash.match(/bai=(\d+)/); if (m && S.bai.some(x => x.so === +m[1])) moChiTiet(+m[1]); }

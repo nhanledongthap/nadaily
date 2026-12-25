@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import claude_chay  # noqa: E402
@@ -25,6 +25,40 @@ TINH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 TRUONG_SUA = ["tieu_de", "chu_de", "so_chu_de", "loai", "ngay", "khung", "gio", "trang", "moc_cau", "slides",
               "caption_tiktok", "caption_facebook", "hashtags", "links", "kiem_chung", "ghi_chu", "nhac_nen"]
 TEN_FILE = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
+
+
+_khoa_anh_nho = threading.Lock()
+
+
+def anh_nho(duong, w, khoa):
+    """Tạo (và nhớ) ảnh thu nhỏ rộng w px, JPEG. Dùng sips (có sẵn trên Mac), không có thì ffmpeg. Lỗi trả None."""
+    import hashlib
+    import video
+    thu_muc = os.path.join(kho.DU_LIEU, "anh-nho")
+    os.makedirs(thu_muc, exist_ok=True)
+    ra = os.path.join(thu_muc, hashlib.sha1((duong + khoa).encode("utf-8")).hexdigest()[:20] + ".jpg")
+    if os.path.exists(ra):
+        return ra
+    with _khoa_anh_nho:
+        if os.path.exists(ra):
+            return ra
+        tam = ra + ".tam.jpg"
+        try:
+            sips = video.tim_lenh("sips") or ("/usr/bin/sips" if os.path.exists("/usr/bin/sips") else None)
+            if sips:
+                subprocess.run([sips, "-s", "format", "jpeg", "-s", "formatOptions", "75", "--resampleWidth", str(w),
+                                duong, "--out", tam], capture_output=True, timeout=60)
+            if not os.path.exists(tam):
+                ffmpeg = video.tim_lenh("ffmpeg")
+                if ffmpeg:
+                    subprocess.run([ffmpeg, "-y", "-v", "error", "-i", duong, "-vf", "scale='min(%d,iw)':-2" % w,
+                                    "-q:v", "4", tam], capture_output=True, timeout=60)
+            if os.path.exists(tam) and os.path.getsize(tam) > 0:
+                os.replace(tam, ra)
+                return ra
+        except Exception as e:  # noqa: BLE001
+            kho.ghi_nhat_ky("loi.log", "ảnh thu nhỏ %s: %s" % (duong, e))
+        return None
 
 
 def tb_telegram(chu, nut=None):
@@ -228,6 +262,35 @@ class XuLy(BaseHTTPRequestHandler):
         with open(duong, "rb") as f:
             self._tra(200, loai=mimetypes.guess_type(duong)[0] or "application/octet-stream", than=f.read())
 
+    def _anh(self, duong, w, co_phien_ban):
+        """Ảnh slide: có ?w= thì trả ảnh thu nhỏ JPEG (nhanh khi Sếp mở từ xa qua iPhone).
+        Trình duyệt được nhớ ảnh; ETag theo thời gian sửa file nên ảnh đổi là tải lại."""
+        if not os.path.isfile(duong):
+            return self._tra(404, {"loi": "không thấy"})
+        st = os.stat(duong)
+        w = int(w) if str(w).isdigit() else 0
+        w = min(max(w, 120), 1440) if w else 0
+        etag = '"%x-%x-%d"' % (int(st.st_mtime * 1000), st.st_size, w)
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.end_headers()
+            return
+        ra = duong
+        if w:
+            nho = anh_nho(duong, w, etag)
+            if nho:
+                ra = nho
+        with open(ra, "rb") as f:
+            than = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg" if ra != duong else (mimetypes.guess_type(duong)[0] or "image/png"))
+        self.send_header("Content-Length", str(len(than)))
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", "private, max-age=86400" if co_phien_ban else "no-cache")
+        self.end_headers()
+        self.wfile.write(than)
+
     def _file_doan(self, duong):
         """Gửi file lớn (video) theo từng đoạn, hỗ trợ Range để Safari/iPhone phát được."""
         if not os.path.isfile(duong):
@@ -293,17 +356,20 @@ class XuLy(BaseHTTPRequestHandler):
         if p.startswith("/static/"):
             ten = os.path.basename(p)
             return self._file(os.path.join(TINH, ten))
+        if p.startswith("/du-lieu/anh/") or (p.startswith("/du-lieu/video/") and p.lower().endswith(".jpg")):
+            import video
+            duong = os.path.realpath(os.path.join(kho.GOC, p.lstrip("/")))
+            if not (duong.startswith(os.path.realpath(kho.THU_MUC_ANH) + os.sep)
+                    or duong.startswith(os.path.realpath(video.THU_MUC_VIDEO) + os.sep)):
+                return self._tra(403, {"loi": "cấm"})
+            q = parse_qs(urlparse(self.path).query)
+            return self._anh(duong, (q.get("w") or [""])[0], bool(q.get("v")))
         if p.startswith("/du-lieu/video/"):
             import video
             duong = os.path.realpath(os.path.join(kho.GOC, p.lstrip("/")))
             if not duong.startswith(os.path.realpath(video.THU_MUC_VIDEO) + os.sep):
                 return self._tra(403, {"loi": "cấm"})
             return self._file_doan(duong)
-        if p.startswith("/du-lieu/anh/"):
-            duong = os.path.realpath(os.path.join(kho.GOC, p.lstrip("/")))
-            if not duong.startswith(os.path.realpath(kho.THU_MUC_ANH) + os.sep):
-                return self._tra(403, {"loi": "cấm"})
-            return self._file(duong)
         if p == "/api/tong-quan":
             ch = kho.cau_hinh()
             return self._tra(200, {

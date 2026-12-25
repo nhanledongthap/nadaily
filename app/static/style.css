@@ -119,3 +119,12 @@ main { padding: 18px 20px 60px; max-width: 1400px; margin: 0 auto; }
 .nut-nho:hover { background: #eef7f0; }
 .nut-nho.do { color: #b42318; border-color: #f1c0bb; }
 .video-xem { width: 100%; max-width: 360px; max-height: 640px; border-radius: 8px; background: #000; display: block; margin: 6px 0; }
+
+.loc-tt { position: relative; min-width: 200px; }
+.loc-tt summary { cursor: pointer; list-style: none; padding: 8px 10px; border: 1px solid #d8dee4; border-radius: 8px; background: #fff; max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loc-tt summary::after { content: " ▾"; color: #888; }
+.loc-tt-ds { position: absolute; z-index: 20; top: 100%; left: 0; margin-top: 4px; background: #fff; border: 1px solid #d8dee4; border-radius: 8px; padding: 6px 4px; box-shadow: 0 6px 18px rgba(0,0,0,.12); min-width: 220px; }
+.loc-tt-ds label { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+.loc-tt-ds label:hover { background: #f3f6f4; }
+.loc-tt-ds .tt-tat { border-bottom: 1px solid #eee; font-weight: 600; }
+.loc-tt-ds label { justify-content: flex-start; text-align: left; } .loc-tt-ds input { width: auto; margin: 0; flex: none; }
