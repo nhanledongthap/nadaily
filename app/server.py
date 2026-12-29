@@ -243,7 +243,7 @@ def vong_nhac_gio():
                 if "%s %s" % (bai.get("ngay"), bai.get("gio")) <= bay_gio:
                     ll = bai.get("len_lich") or {}
                     chu = "🔔 Tới giờ đăng bài #%d: %s." % (bai["so"], bai.get("tieu_de") or bai.get("chu_de"))
-                    if any(v != "ok" for v in ll.values()) or not ll:
+                    if any(v not in ("ok", "tam_dung") for v in ll.values()) or not ll:
                         chu += " Có trang chưa hẹn giờ được (%s), Sếp mở ứng dụng để đăng tay nhé." % (
                             ", ".join("%s: %s" % kv for kv in ll.items()) or "chưa lên lịch")
                     else:

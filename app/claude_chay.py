@@ -166,6 +166,17 @@ def prompt_viet(bai, yeu_cau_sua=None):
     return p
 
 
+def trang_dang(bai):
+    """Trang được đăng/hẹn. cau-hinh "trang_tam_dung": ["tiktok"] để tạm dừng 1 nền tảng (Sếp dặn 29/12 sau khi TikTok xoá bài)."""
+    dung = [t.lower() for t in (kho.cau_hinh().get("trang_tam_dung") or [])]
+    con = [t for t in bai.get("trang", []) if t.lower() not in dung]
+    chu = ", ".join(con) if con else "(không trang nào)"
+    if dung:
+        chu += " (TẠM DỪNG %s theo lệnh Sếp: KHÔNG mở, KHÔNG đăng, KHÔNG hẹn giờ trên %s; ghi len_lich.%s = \"tam_dung\" và vẫn coi là không lỗi)" % (
+            ", ".join(dung), ", ".join(dung), dung[0])
+    return chu
+
+
 def _mo_ta_media(bai):
     """Bài video (21/12): đăng nguyên video, giữ âm thanh gốc. Bài ảnh: danh sách ảnh slide."""
     if bai.get("dang") == "video" and bai.get("video"):
@@ -188,7 +199,7 @@ def prompt_len_lich(bai):
             "Xong thì cập nhật file JSON: trường len_lich = {\"tiktok\": \"ok\" hoặc \"loi: lý do\", "
             "\"facebook\": \"ok\" hoặc \"can_sep_dang\" hoặc \"loi: lý do\"}; trang_thai = \"da_len_lich\" "
             "nếu không có lỗi, ngược lại \"loi\". Trả lời ngắn kết quả từng trang."
-            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), _mo_ta_media(bai),
+            % (_mo_ta_bai(bai), trang_dang(bai), _mo_ta_media(bai),
                duong, bai.get("ngay"), bai.get("gio")))
 
 
@@ -279,7 +290,7 @@ def prompt_dang_ngay(bai):
             "Xong cập nhật file JSON: len_lich = {\"tiktok\": \"da_dang\" hoặc \"loi: lý do\", \"facebook\": ...}; "
             "link_dang = {\"tiktok\": link bài, \"facebook\": link bài} nếu lấy được; trang_thai = \"da_dang\" nếu không lỗi, "
             "ngược lại \"loi\". Ghi tên nhạc vào nhac_da_chon. Trả lời ngắn kết quả từng trang."
-            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), _mo_ta_media(bai), duong))
+            % (_mo_ta_bai(bai), trang_dang(bai), _mo_ta_media(bai), duong))
 
 
 def prompt_cap_nhat(bai, cu):
@@ -291,7 +302,7 @@ def prompt_cap_nhat(bai, cu):
             "Nếu nền tảng không cho sửa phần cần đổi thì xoá bài hẹn cũ rồi Lên lịch lại bằng bản mới đúng giờ mới. "
             "Không bấm Đăng ngay. Không đụng bài khác. Xong cập nhật file JSON: len_lich = {\"tiktok\": \"ok\" hoặc \"loi: lý do\", "
             "\"facebook\": ...}; trang_thai = \"da_len_lich\" nếu không lỗi, ngược lại \"loi\". Trả lời ngắn từng trang."
-            % (_mo_ta_bai(bai), ", ".join(bai.get("trang", [])), cu.get("ngay"), cu.get("gio"), duong,
+            % (_mo_ta_bai(bai), trang_dang(bai), cu.get("ngay"), cu.get("gio"), duong,
                bai.get("ngay"), bai.get("gio"), _mo_ta_media(bai)))
 
 
