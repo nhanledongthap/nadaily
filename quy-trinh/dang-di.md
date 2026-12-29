@@ -46,6 +46,9 @@ Bài có `"dang": "video"` và trường `video`:
 - **Facebook:** tạo bài có video trên trang cá nhân. Nếu chỉ có lựa chọn Thước phim (Reels) thì dùng Thước phim. Lên lịch / Đăng ngay như bài ảnh.
 - Video lớn tải lên lâu: chờ thanh tải lên chạy xong mới bấm Lên lịch / Đăng.
 
+## Trang bị bỏ qua (an toàn TikTok, 29/12/2026)
+Lời nhắc ghi "KHÔNG ĐĂNG tiktok: <lý do>" thì không mở TikTok, ghi `len_lich.tiktok = "bo_qua"`, vẫn đăng/hẹn Facebook bình thường và coi là không lỗi.
+
 ## Nhạc nền (Sếp yêu cầu 13/12/2026)
 - **TikTok:** mọi bài ảnh đều gắn nhạc nền khi Lên lịch. Trong trình soạn bài của TikTok Studio, mở mục **Âm thanh / Thêm âm thanh**, chọn trong thư viện **Âm thanh thương mại** (Commercial Music Library, được phép dùng cho nội dung bán hàng, gắn link tiếp thị):
   - **Không lời** (instrumental), tiết tấu vui, sáng, hợp đi chợ / deal: pop nhẹ, lo-fi, acoustic, ukulele, upbeat. Tránh nhạc buồn, nhạc có lời, nhạc trend có bản quyền.

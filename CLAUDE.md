@@ -31,6 +31,7 @@ Khi Sếp nhắn một lệnh, đọc file quy trình tương ứng và làm đ�
 - **Tuyệt đối không nhắc tên hay so sánh với đối thủ** (chợ khác, siêu thị khác, chuỗi khác, app khác).
 - **Tuyệt đối không nói doanh số, doanh thu, số liệu nội bộ của cửa hàng/khu vực.**
 - Chỉ gắn thẻ/hashtag/địa điểm thuộc **An Giang** (Sếp chốt 20/12).
+- **An toàn TikTok (Sếp chốt 29/12, sau khi TikTok xoá bài có ảnh bia và cấm đăng 7 ngày):** không dùng ảnh quảng cáo rượu bia, thuốc lá ở cả hai trang. Bài có rượu bia, thuốc lá, sữa công thức cho trẻ dưới 2 tuổi chỉ đăng Facebook. Clip của trang khác không đăng TikTok (chỉ Facebook hoặc cắt ảnh làm slide); clip Sếp tự quay mới đăng TikTok. Ứng dụng tự chặn theo `app/an_toan_tiktok.py`.
 - Không bịa giá, hạn khuyến mãi, thành phần, công dụng. Thiếu thông tin thì hỏi Sếp hoặc ghi `[CẦN SẾP XÁC NHẬN]`.
 - Không đăng bài Sếp chưa duyệt. Bài đã duyệt chỉ đưa lên bằng chức năng **Lên lịch / Hẹn giờ** của nền tảng, đúng giờ trong lịch; không bấm Đăng ngay.
 - Ngoại lệ (Sếp chốt 20/12): **bài Sếp gửi thêm** (`"nguon": "sep"`), khi duyệt Sếp chọn **Đăng ngay** hoặc **Lên lịch** giờ Sếp chọn. Chỉ bấm Đăng ngay khi bài có `"cach_dang": "ngay"` do Sếp chọn. Bài theo lịch vẫn như cũ; 1 ngày có thể 3–4 bài.

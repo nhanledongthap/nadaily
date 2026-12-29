@@ -15,7 +15,7 @@ import kho
 GIO_GOI_Y = ["11:00", "17:00", "20:00"]
 
 
-def tao_bai(noi_dung, ds_anh=(), nguoi_gui="Sếp", ds_video=(), cho_video=False):
+def tao_bai(noi_dung, ds_anh=(), nguoi_gui="Sếp", ds_video=(), cho_video=False, tu_quay=False):
     """ds_anh / ds_video: [(bytes, duoi)]. Tạo bài nguon=sep, gắn ảnh làm nền slide, giao Claude viết.
     Có video (21/12): bài đăng nguyên video (chỉ lấy clip đầu tiên).
     cho_video=True: web sẽ gửi file video sau (file lớn), chưa giao viết; gọi bat_dau_viet khi xong."""
@@ -27,6 +27,8 @@ def tao_bai(noi_dung, ds_anh=(), nguoi_gui="Sếp", ds_video=(), cho_video=False
     bai["chu_de"] = "Bài Sếp gửi thêm"
     bai["noi_dung_sep"] = (noi_dung or "").strip()
     bai["links_sep"] = re.findall(r"https?://\S+", noi_dung or "")
+    # Clip Sếp tự quay mới được đăng TikTok (Sếp chốt 29/12): Sếp ghi "tự quay" khi gửi
+    bai["tu_quay"] = bool(tu_quay) or bool(re.search(r"t[ựu]\s*quay", noi_dung or "", re.I))
     bai = kho.luu_bai(bai, "%s gửi bài thêm" % nguoi_gui)
     so = bai["so"]
     if ds_anh:

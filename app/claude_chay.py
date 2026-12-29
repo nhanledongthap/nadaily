@@ -158,6 +158,10 @@ def prompt_viet(bai, yeu_cau_sua=None):
               "Lời nói trong video (máy tự nghe, có thể sai chính tả): \"%s\". "
               "Viết tieu_de, caption_tiktok, caption_facebook, hashtags, links, kiem_chung dựa trên video + nội dung/link Sếp gửi. "
               % (json.dumps(khung, ensure_ascii=False), (bai.get("loi_thoai") or "(không có)")[:3000]))
+    p += ("AN TOÀN TIKTOK (Sếp chốt 29/12, TikTok đã xoá bài có ảnh bia và cấm đăng 7 ngày): xem kỹ TỪNG ẢNH bằng Read. "
+          "Ảnh quảng cáo/bán rượu bia, thuốc lá thì BỎ HẲN khỏi bài (cả TikTok lẫn Facebook), thay ảnh BHX khác. "
+          "Bài nói về rượu bia, thuốc lá, sữa công thức/sữa bột cho trẻ dưới 2 tuổi thì đặt \"chi_facebook\": true và "
+          "\"ly_do_chi_facebook\": \"...\" (chỉ đăng Facebook). ")
     if yeu_cau_sua:
         p += ("Đây là YÊU CẦU SỬA của Sếp, giữ phần còn lại, chỉ sửa theo ý này: \"%s\". " % yeu_cau_sua)
     p += ("Ghi kết quả bằng cách sửa file JSON đó theo mục 'Cấu trúc file bài' trong quy trình, "
@@ -167,13 +171,13 @@ def prompt_viet(bai, yeu_cau_sua=None):
 
 
 def trang_dang(bai):
-    """Trang được đăng/hẹn. cau-hinh "trang_tam_dung": ["tiktok"] để tạm dừng 1 nền tảng (Sếp dặn 29/12 sau khi TikTok xoá bài)."""
-    dung = [t.lower() for t in (kho.cau_hinh().get("trang_tam_dung") or [])]
-    con = [t for t in bai.get("trang", []) if t.lower() not in dung]
+    """Trang được đăng/hẹn, theo quy tắc an toàn TikTok (an_toan_tiktok.py, Sếp duyệt 29/12)."""
+    import an_toan_tiktok
+    con, bo = an_toan_tiktok.trang_duoc_dang(bai)
     chu = ", ".join(con) if con else "(không trang nào)"
-    if dung:
-        chu += " (TẠM DỪNG %s theo lệnh Sếp: KHÔNG mở, KHÔNG đăng, KHÔNG hẹn giờ trên %s; ghi len_lich.%s = \"tam_dung\" và vẫn coi là không lỗi)" % (
-            ", ".join(dung), ", ".join(dung), dung[0])
+    for t, ly_do in bo.items():
+        chu += (" (KHÔNG ĐĂNG %s: %s. KHÔNG mở, KHÔNG đăng, KHÔNG hẹn giờ trên %s; ghi len_lich.%s = \"bo_qua\" "
+                "và vẫn coi là không lỗi)" % (t, ly_do, t, t))
     return chu
 
 

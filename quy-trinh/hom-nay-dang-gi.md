@@ -103,6 +103,11 @@ Bài khuyến mãi / bán hàng có sản phẩm BHX: gắn link affiliate của
 - Bài có link affiliate: thêm hashtag `#tiepthilienket` (Luật Quảng cáo 2025: phải ghi rõ là nội dung quảng cáo). Ứng dụng tự thêm nếu thiếu.
 - Ảnh: ghi `anh_url` theo mục "Lấy ảnh có sẵn". Viết xong ứng dụng tự tải ảnh và vẽ ảnh slide để Sếp xem khi duyệt. Sếp có thể đổi ảnh khác trên web.
 
+### An toàn TikTok (Sếp chốt 29/12/2026)
+- Xem kỹ từng ảnh. Poster bán/quảng cáo **rượu bia, thuốc lá** thì bỏ hẳn, thay ảnh BHX khác (kể cả poster lấy từ fanpage BHX).
+- Bài nói về rượu bia, thuốc lá, sữa công thức/sữa bột cho trẻ dưới 2 tuổi: đặt `"chi_facebook": true`, `"ly_do_chi_facebook": "..."`.
+- Clip lấy của trang khác chỉ đăng Facebook. Clip Sếp tự quay (Sếp ghi "tự quay" hoặc tick ô trên web) mới đăng TikTok.
+
 ## Bước 4: Lọc và kiểm
 1. Chạy `quy-tac/bo-loc-van-mau.md` trên toàn bộ chữ, sửa hết cụm cấm.
 2. Kiểm 2 luật cứng: không đối thủ, không doanh số cửa hàng.

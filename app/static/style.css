@@ -166,3 +166,5 @@ main { padding: 18px 20px 60px; max-width: 1400px; margin: 0 auto; }
 .tq-yeu { padding: 6px 0; border-top: 1px solid #f0f2f4; font-size: 13px; line-height: 1.5; }
 .tq-yeu b { cursor: pointer; }
 @media (max-width: 640px) { .tq-ss-hang { grid-template-columns: 120px 1fr 84px; } .tq-so { font-size: 22px; } }
+
+.canh-bao-tt { background: #fff4e5; border: 1px solid #f5c27a; color: #7a4a00; border-radius: 8px; padding: 8px 10px; font-size: 13px; }

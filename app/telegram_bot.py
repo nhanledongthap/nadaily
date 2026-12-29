@@ -313,6 +313,13 @@ class BotNaDaily(object):
             return dong[0]
         if bai.get("moc_cau"):
             dong.append("\n🎣 Móc câu: " + bai["moc_cau"][0])
+        try:
+            import an_toan_tiktok
+            ld = an_toan_tiktok.ly_do_khong_tiktok(bai) if bai.get("trang_thai") != "da_dang" else None
+        except Exception:  # noqa: BLE001
+            ld = None
+        if ld:
+            dong.append("\n📵 Không đăng TikTok: %s. Facebook vẫn đăng." % ld)
         if bai.get("video"):
             dong.append("\n🎬 Bài video: đăng nguyên clip, giữ âm thanh gốc (xem video trên web).")
         if bai.get("slides"):

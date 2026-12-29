@@ -243,7 +243,7 @@ def vong_nhac_gio():
                 if "%s %s" % (bai.get("ngay"), bai.get("gio")) <= bay_gio:
                     ll = bai.get("len_lich") or {}
                     chu = "🔔 Tới giờ đăng bài #%d: %s." % (bai["so"], bai.get("tieu_de") or bai.get("chu_de"))
-                    if any(v not in ("ok", "tam_dung") for v in ll.values()) or not ll:
+                    if any(v not in ("ok", "tam_dung", "bo_qua", "da_go_tam_dung") for v in ll.values()) or not ll:
                         chu += " Có trang chưa hẹn giờ được (%s), Sếp mở ứng dụng để đăng tay nhé." % (
                             ", ".join("%s: %s" % kv for kv in ll.items()) or "chưa lên lịch")
                     else:
@@ -406,7 +406,17 @@ class XuLy(BaseHTTPRequestHandler):
             q = parse_qs(urlparse(self.path).query)
             return self._tra(200, tong_quan.tinh((q.get("ngay") or ["7"])[0]))
         if p == "/api/bai":
-            return self._tra(200, kho.ds_bai())
+            import an_toan_tiktok
+            ds = kho.ds_bai()
+            hom_nay = datetime.date.today().isoformat()
+            for b in ds:
+                if (b.get("ngay") or "") >= hom_nay and b.get("trang_thai") not in ("da_dang", "tu_choi") \
+                        and "tiktok" in (b.get("trang") or []):
+                    try:
+                        b["khong_tiktok"] = an_toan_tiktok.ly_do_khong_tiktok(b)
+                    except Exception:  # noqa: BLE001
+                        pass
+            return self._tra(200, ds)
         m = re.match(r"^/api/bai/(\d+)$", p)
         if m:
             bai = kho.doc_bai(int(m.group(1)))
@@ -498,7 +508,7 @@ class XuLy(BaseHTTPRequestHandler):
             cho_video = bool(than.get("cho_video"))
             if not (than.get("noi_dung") or "").strip() and not ds and not cho_video:
                 return self._tra(400, {"loi": "Sếp nhập nội dung/link hoặc chọn ảnh/video"})
-            bai = bai_sep.tao_bai(than.get("noi_dung", ""), ds, cho_video=cho_video)
+            bai = bai_sep.tao_bai(than.get("noi_dung", ""), ds, cho_video=cho_video, tu_quay=bool(than.get("tu_quay")))
             return self._tra(200, {"bai": bai, "tin": "Em đang viết bài #%d từ nội dung Sếp gửi, xong sẽ gửi Sếp duyệt." % bai["so"]})
         if p == "/api/cap-nhat-so-lieu":
             claude_chay.them_viec("so_lieu_kenh")

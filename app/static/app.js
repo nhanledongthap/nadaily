@@ -122,6 +122,7 @@ function moGuiBai() {
   <div class="ct-than"><p>Dán link bài fanpage/website/TikTok, nội dung, hoặc chọn ảnh/video. Có video thì em xem video và đăng nguyên video; link có clip mà Sếp không đính kèm thì em tự tải clip từ link. Duyệt xong Sếp chọn Đăng ngay hoặc Lên lịch.</p>
   <textarea id="noiDungSep" rows="6" placeholder="Link hoặc nội dung Sếp muốn đăng..."></textarea>
   <p><label class="nhan-o">Ảnh hoặc video (chọn nhiều ảnh được, video 1 clip): <input type="file" id="anhSep" accept="image/*,video/*" multiple></label></p>
+  <p><label class="nhan-o" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tuQuaySep" style="width:auto"> Clip do Sếp tự quay (được đăng TikTok). Clip lấy của trang khác chỉ đăng Facebook.</label></p>
   <button class="chinh" id="nutGuiSep">📨 Gửi cho Nhã Vy viết</button></div>`;
   ct.classList.remove("an"); $("#nen").classList.remove("an");
   $("#nutGuiSep").onclick = async () => {
@@ -132,7 +133,7 @@ function moGuiBai() {
     if (vid && vid.size > 500 * 1024 * 1024) return bao("Video lớn quá 500MB, Sếp cắt ngắn giúp em nhé.");
     nut.disabled = true; nut.textContent = "Đang gửi…";
     try { const anh = []; for (const f of files) anh.push({ ten: f.name, du_lieu: await docFile(f) });
-      let r = await api("/api/bai-sep", "POST", { noi_dung, anh, cho_video: !!vid });
+      let r = await api("/api/bai-sep", "POST", { noi_dung, anh, cho_video: !!vid, tu_quay: $("#tuQuaySep").checked });
       if (vid) r = await guiVideo(r.bai.so, vid, pt => { nut.textContent = `Đang tải video lên… ${pt}%`; });
       bao(r.tin); await taiLai(); moChiTiet(r.bai.so);
     } catch (e) { bao("Lỗi: " + e.message); nut.disabled = false; nut.textContent = "📨 Gửi cho Nhã Vy viết"; }
@@ -158,6 +159,7 @@ function veChoDuyet() {
     <div class="so"><b>#${b.so}</b> · ${ddmm(b.ngay)} ${esc(b.gio)} · <span class="loai ${b.loai}">${b.loai}</span> ${nhanTT(b.trang_thai)}</div>
     <b>${esc(b.tieu_de || b.chu_de)}</b>
     ${b.video ? `<video class="video-xem" src="/${esc(b.video)}" controls playsinline preload="metadata"></video>` : `<div class="anh-hang">${(b.slides || []).map(s => (s.anh || s.anh_nen) ? `<img src="${anh(s.anh || s.anh_nen, 240, phienBan(b))}" loading="lazy">` : `<div class="gia-anh">${esc(s.chu)}</div>`).join("")}</div>`}
+    ${b.khong_tiktok ? `<p class="canh-bao-tt">📵 Không đăng TikTok: ${esc(b.khong_tiktok)}</p>` : ""}
     <p>${esc(b.caption_tiktok)}</p>
     <div class="hang-nut"><button class="chinh" data-viec="duyet" data-so="${b.so}">✅ Duyệt</button>
       <button data-xem="${b.so}">Xem / Sửa</button><button class="do" data-viec="tu-choi" data-so="${b.so}">Từ chối</button></div>
@@ -223,6 +225,7 @@ function veChiTiet(b) {
       <label><span class="nhan-o">Móc câu (mỗi dòng 1 lựa chọn)</span>${o("moc_cau", (b.moc_cau || []).join("\n"), true)}</label></div>
     </div>
 
+    ${b.khong_tiktok ? `<div class="muc canh-bao-tt">📵 Bài này không đăng TikTok: ${esc(b.khong_tiktok)}. Facebook vẫn đăng bình thường.</div>` : ""}
     ${b.video ? `<div class="muc"><h4>🎬 Video (đăng nguyên video, giữ âm thanh gốc)</h4>
       <video class="video-xem" src="/${esc(b.video)}" controls playsinline preload="metadata"></video>
       ${b.loi_thoai ? `<p class="nhan-o">Lời nói trong video (máy tự nghe): ${esc(b.loi_thoai)}</p>` : ""}</div>` : ""}
