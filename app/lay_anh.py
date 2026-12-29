@@ -50,6 +50,9 @@ def tai_anh_bai(so):
     duoc, loi, doi = 0, [], False
     for i, sl in enumerate(bai.get("slides") or []):
         url = (sl.get("anh_url") or "").strip()
+        # Ảnh qua máy chủ thu nhỏ của BHX (img.bhxwork.vn/.../https://cdnv2.tgdd.vn/...): lấy link ảnh gốc bên trong (29/12)
+        if "bhxwork.vn/" in url and "https://" in url[8:]:
+            url = url[url.index("https://", 8):]
         nen = sl.get("anh_nen") or ""
         # Không đè ảnh Sếp tự tải lên; ảnh tự lấy trước đó (nguon-*) thì được thay khi link đổi
         if not url or sl.get("anh_url_da_tai") == url or (nen and not os.path.basename(nen).startswith("nguon-")):
