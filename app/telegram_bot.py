@@ -40,6 +40,12 @@ HUONG_DAN = """Na Daily nghe lệnh ạ. Sếp tag @{ten} rồi gõ:
 • id : xem mã nhóm / mã người dùng (để cấu hình)"""
 
 
+CHUA_RO = ("Dạ em chưa rõ ý Sếp. Sếp nhắn kèm số bài giúp em, ví dụ: \"đăng tiktok 72\", \"sửa 72 ...\", "
+           "\"duyệt 72\", hoặc gõ \"trợ giúp\" để xem các lệnh.")
+# Lệnh cần số bài; Sếp nhắn không kèm số thì lấy bài vừa nhắc (dài trước ngắn sau)
+LENH_CO_SO = ("tu choi", "huy lich", "danh gia", "da dang", "tao anh", "dang", "duyet", "sua", "dung", "bai")
+
+
 def bo_dau(s):
     s = unicodedata.normalize("NFD", s or "")
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
@@ -60,6 +66,7 @@ class BotNaDaily(object):
         self.gom = {}  # chat_id -> {"chu": [], "anh": [(bytes, duoi)], "hen": Timer, "msg_id": id}
         self.khoa_gom = threading.Lock()
         self.cho_gio = {}  # message_id tin hỏi giờ đăng -> số bài
+        self.bai_gan_nhat = {}  # chat_id -> (số bài vừa nhắc tới, thời điểm): Sếp nhắn không kèm số thì hiểu là bài này
 
     # ---------- gọi API ----------
     def api(self, phuong_thuc, **tham_so):
@@ -99,6 +106,9 @@ class BotNaDaily(object):
             tham["reply_markup"] = {"force_reply": True, "selective": True}
         if tra_loi:
             tham["reply_to_message_id"] = tra_loi
+        so = re.search(r"#(\d+)", chu or "")
+        if so:
+            self.bai_gan_nhat[chat_id] = (int(so.group(1)), time.time())
         return self.api("sendMessage", **tham)
 
     def thong_bao(self, chu, nut=None):
@@ -379,12 +389,23 @@ class BotNaDaily(object):
                     return kho.tao_bai(ngay, khung)
         return None
 
-    def lam_lenh(self, chat_id, nguoi_id, chu, msg_id, tra_loi_cho=None):
+    def lam_lenh(self, chat_id, nguoi_id, chu, msg_id, tra_loi_cho=None, khong_tag=False):
         goc = chu
         chu = re.sub(r"@\w+", "", chu).strip()
         k = bo_dau(chu).lstrip("/")
         so = re.search(r"\d+", k)
         so = int(so.group()) if so else None
+        # 2/1: Sếp nhắn không kèm số bài ("Đăng TikTok luôn") -> hiểu là bài vừa nhắc trong 60 phút
+        gan = self.bai_gan_nhat.get(chat_id)
+        if so is None and gan and time.time() - gan[1] < 3600 and tra_loi_cho not in self.cho_sua:
+            for lenh in LENH_CO_SO:
+                if k == lenh or k.startswith(lenh + " "):
+                    so = gan[0]
+                    n = len(lenh.split())
+                    tu = chu.split()
+                    chu = " ".join(tu[:n] + [str(so)] + tu[n:])
+                    k = bo_dau(chu).lstrip("/")
+                    break
 
         if k.startswith("id"):
             return self.gui(chat_id, "Mã nhóm (chat_id): %s\nMã của Sếp (user_id): %s" % (chat_id, nguoi_id), tra_loi=msg_id)
@@ -426,6 +447,8 @@ class BotNaDaily(object):
                 self.gui_bai(chat_id, b)
             return None
         if so is None:
+            if khong_tag:
+                return self.gui(chat_id, CHUA_RO, tra_loi=msg_id)
             return self.gui(chat_id, "Em chưa hiểu lệnh. " + HUONG_DAN.format(ten=self.ten))
         bai = kho.doc_bai(so)
         if bai is None:
@@ -472,6 +495,8 @@ class BotNaDaily(object):
             return self.gui(chat_id, "Đã đổi chữ slide %d bài #%d. Gõ \"tạo ảnh %d\" để làm lại ảnh." % (i, so, so), tra_loi=msg_id)
         if k.startswith("bai"):
             return self.gui_bai(chat_id, bai)
+        if re.match(r"^dang(?! them)\b", k):
+            return self.gui(chat_id, self.dang_them_trang(bai, k), tra_loi=msg_id)
         if k.startswith("duyet"):
             if bai.get("nguon") == "sep":
                 return self.hoi_cach_dang(chat_id, so)
@@ -520,7 +545,40 @@ class BotNaDaily(object):
         if k.startswith("da dang") or k.startswith("dadang"):
             kho.doi_trang_thai(so, "da_dang", "Sếp báo đã đăng")
             return self.gui(chat_id, "Đã ghi nhận bài #%d đã đăng." % so, tra_loi=msg_id)
+        if khong_tag:
+            return self.gui(chat_id, CHUA_RO, tra_loi=msg_id)
         return self.gui(chat_id, "Em chưa hiểu lệnh. " + HUONG_DAN.format(ten=self.ten))
+
+    @staticmethod
+    def dang_them_trang(bai, k):
+        """'đăng tiktok 72' / 'đăng 72': đăng ngay bài lên trang còn thiếu (2/1). Giữ quy tắc an toàn TikTok."""
+        import an_toan_tiktok
+        so = bai["so"]
+        muon = [t for t in ("tiktok", "facebook") if t in k or (t == "facebook" and re.search(r"\bfb\b", k))]
+        ll = bai.get("len_lich") or {}
+        da = [t for t in ("tiktok", "facebook") if str(ll.get(t, "")).startswith(("da_dang", "ok"))]
+        if not muon:
+            muon = [t for t in (bai.get("trang") or ["tiktok", "facebook"]) if t not in da]
+        muon = [t for t in muon if t not in da]
+        if not muon:
+            return "Bài #%d đã đăng/hẹn giờ đủ trang rồi ạ." % so
+        if "tiktok" in muon:
+            ld = an_toan_tiktok.ly_do_khong_tiktok(bai)
+            if ld:
+                muon.remove("tiktok")
+                if not muon:
+                    return ("Dạ bài #%d em chưa đăng TikTok được: %s. Em giữ bài, không đăng để tránh TikTok phạt nặng hơn. "
+                            "Khi hết hạn chế, Sếp nhắn \"đăng tiktok %d\" là em đăng ngay." % (so, ld, so))
+        if bai.get("nguon") != "sep":
+            return ("Bài #%d là bài theo lịch, em chỉ hẹn giờ đúng lịch. Sếp muốn đổi giờ thì nhắn \"đổi lịch %d dd/mm hh:mm\"."
+                    % (so, so))
+        if bai.get("trang_thai") in ("dang_viet", "dang_len_lich", "dang_huy_lich"):
+            return "Bài #%d đang có việc chạy, xong em báo Sếp rồi mình đăng tiếp ạ." % so
+        trang = list(dict.fromkeys(list(bai.get("trang") or []) + muon))
+        kho.doi_trang_thai(so, "da_duyet", "Sếp nhắn đăng thêm lên %s" % ", ".join(muon), trang=trang, cach_dang="ngay")
+        claude_chay.them_viec_can_anh("dang_ngay", so)
+        return "Dạ, em đang đăng bài #%d lên %s (trang đã đăng rồi em không đăng lại)." % (
+            so, ", ".join({"tiktok": "TikTok", "facebook": "Facebook"}[t] for t in muon))
 
     def nhan_gio(self, chat_id, so, chu, msg_id):
         now = datetime.datetime.now()
@@ -638,8 +696,12 @@ class BotNaDaily(object):
                                 self.cho_sua[-1] = sg[1]
                                 tra_loi = -1
                             nhac_bot = True
+                        khong_tag = False
+                        if not nhac_bot and cho_phep:
+                            # 2/1: Sếp nhắn thường trong nhóm (không tag) vẫn trả lời, không im lặng
+                            nhac_bot = khong_tag = True
                         if nhac_bot:
-                            self.lam_lenh(m["chat"]["id"], m["from"]["id"], chu, m["message_id"], tra_loi)
+                            self.lam_lenh(m["chat"]["id"], m["from"]["id"], chu, m["message_id"], tra_loi, khong_tag)
                     except Exception as e:  # noqa: BLE001
                         kho.ghi_nhat_ky("telegram.log", "xử lý lỗi: %s" % e)
             except Exception as e:  # noqa: BLE001

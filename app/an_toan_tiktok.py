@@ -54,6 +54,15 @@ def tu_bi_cam(bai):
     return sorted(tu)
 
 
+def gio_dep(s):
+    """'2027-01-05 15:00' -> '15h00 ngày 05/01'."""
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?", s or "")
+    if not m:
+        return s
+    ngay = "ngày %s/%s" % (m.group(3), m.group(2))
+    return ("%sh%s %s" % (m.group(4), m.group(5), ngay)) if m.group(4) else ngay
+
+
 def ly_do_khong_tiktok(bai, now=None):
     """Trả về lý do (chuỗi) nếu bài này KHÔNG được đăng TikTok, None nếu được."""
     now = now or datetime.datetime.now()
@@ -62,7 +71,7 @@ def ly_do_khong_tiktok(bai, now=None):
         return "Sếp tạm dừng TikTok"
     cam_den = (ch.get("tiktok_cam_den") or "").strip()
     if cam_den and now.strftime("%Y-%m-%d %H:%M") < cam_den:
-        return "TikTok đang cấm đăng tới %s" % cam_den
+        return "TikTok đang cấm đăng tới %s" % gio_dep(cam_den)
     if bai.get("chi_facebook"):
         return "Bài chỉ đăng Facebook: %s" % (bai.get("ly_do_chi_facebook") or "nội dung TikTok hạn chế")
     tu = tu_bi_cam(bai)

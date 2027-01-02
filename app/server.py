@@ -66,6 +66,40 @@ def tb_telegram(chu, nut=None):
         telegram_bot.BOT.thong_bao(chu, nut)
 
 
+TEN_TRANG = {"tiktok": "TikTok", "facebook": "Facebook"}
+
+
+def ket_qua_trang(bai):
+    """len_lich {trang: mã} -> câu dễ hiểu cho Sếp (2/1: 'tiktok: bo_qua' khó hiểu)."""
+    dong = []
+    for t, v in (bai.get("len_lich") or {}).items():
+        v = str(v)
+        ten = TEN_TRANG.get(t.lower(), t)
+        if v == "ok":
+            y = "đã hẹn giờ"
+        elif v.startswith("da_dang"):
+            y = "đã đăng"
+        elif v == "bo_qua":
+            try:
+                import an_toan_tiktok
+                ld = an_toan_tiktok.ly_do_khong_tiktok(bai) if t.lower() == "tiktok" else None
+            except Exception:  # noqa: BLE001
+                ld = None
+            y = "chưa đăng" + (" vì " + ld if ld else " (bỏ qua theo quy tắc an toàn)")
+        elif v == "tam_dung":
+            y = "tạm dừng, chưa đăng"
+        elif v == "da_go_tam_dung":
+            y = "đã gỡ hẹn giờ (đang tạm dừng)"
+        elif v == "can_sep_dang":
+            y = "Sếp cần đăng tay"
+        elif v.startswith("loi"):
+            y = "lỗi" + v[3:]
+        else:
+            y = v
+        dong.append("• %s: %s" % (ten, y))
+    return "\n".join(dong)
+
+
 def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
     if not telegram_bot.BOT:
         return
@@ -79,27 +113,27 @@ def khi_xong_viec(loai, so, ok, ghi_chu, tham_so):
             tb_telegram("⚠️ Bài #%s chưa viết được: %s" % (so, ghi_chu[:500]))
     elif loai == "len_lich":
         bai = kho.doc_bai(so) or {}
-        kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
-        tb_telegram(("⏰ Bài #%s đã hẹn giờ %s %s. %s" if ok else "⚠️ Bài #%s lên lịch chưa được (%s %s). %s")
+        kq = ket_qua_trang(bai)
+        tb_telegram(("⏰ Bài #%s đã hẹn giờ %s %s.\n%s" if ok else "⚠️ Bài #%s lên lịch chưa được (%s %s). %s")
                     % (so, bai.get("ngay"), bai.get("gio"), kq or ghi_chu[:400]))
     elif loai == "dang_ngay":
         bai = kho.doc_bai(so) or {}
-        kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
+        kq = ket_qua_trang(bai)
         link = " ".join((bai.get("link_dang") or {}).values()) if isinstance(bai.get("link_dang"), dict) else ""
-        tb_telegram(("🚀 Bài #%s đã đăng. %s %s" if ok else "⚠️ Bài #%s đăng ngay chưa được. %s %s")
+        tb_telegram(("🚀 Bài #%s:\n%s\n%s" if ok else "⚠️ Bài #%s đăng ngay chưa được.\n%s\n%s")
                     % (so, kq or ghi_chu[:400], link))
     elif loai == "cap_nhat":
         bai = kho.doc_bai(so) or {}
-        kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
-        tb_telegram(("✏️ Bài #%s đã cập nhật trên nền tảng, hẹn %s %s. %s" if ok else "⚠️ Bài #%s cập nhật chưa được (%s %s). %s")
+        kq = ket_qua_trang(bai)
+        tb_telegram(("✏️ Bài #%s đã cập nhật trên nền tảng, hẹn %s %s.\n%s" if ok else "⚠️ Bài #%s cập nhật chưa được (%s %s). %s")
                     % (so, bai.get("ngay"), bai.get("gio"), kq or ghi_chu[:400]))
     elif loai == "danh_gia":
         bai = kho.doc_bai(so) or {}
         tb_telegram(tin_danh_gia(bai) if ok else "⚠️ Bài #%s chưa đánh giá được: %s" % (so, ghi_chu[:500]))
     elif loai == "huy_lich":
         bai = kho.doc_bai(so) or {}
-        kq = ", ".join("%s: %s" % (k, v) for k, v in (bai.get("len_lich") or {}).items())
-        tb_telegram(("🗑 Bài #%s đã huỷ lịch, quay về Chờ duyệt. %s" if ok else "⚠️ Bài #%s huỷ lịch chưa xong. %s")
+        kq = ket_qua_trang(bai)
+        tb_telegram(("🗑 Bài #%s đã huỷ lịch, quay về Chờ duyệt.\n%s" if ok else "⚠️ Bài #%s huỷ lịch chưa xong. %s")
                     % (so, kq or ghi_chu[:400]))
     elif loai == "so_lieu_kenh":
         if not ok:
@@ -244,8 +278,8 @@ def vong_nhac_gio():
                     ll = bai.get("len_lich") or {}
                     chu = "🔔 Tới giờ đăng bài #%d: %s." % (bai["so"], bai.get("tieu_de") or bai.get("chu_de"))
                     if any(v not in ("ok", "tam_dung", "bo_qua", "da_go_tam_dung") for v in ll.values()) or not ll:
-                        chu += " Có trang chưa hẹn giờ được (%s), Sếp mở ứng dụng để đăng tay nhé." % (
-                            ", ".join("%s: %s" % kv for kv in ll.items()) or "chưa lên lịch")
+                        chu += " Có trang chưa hẹn giờ được, Sếp mở ứng dụng để đăng tay nhé.\n%s" % (
+                            ket_qua_trang(bai) or "Chưa lên lịch")
                     else:
                         chu += " Nền tảng sẽ tự đăng, Sếp kiểm tra giúp em rồi bấm Đã đăng."
                     tb_telegram(chu, telegram_bot.BotNaDaily.nut_bai(bai))
